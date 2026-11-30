@@ -1,0 +1,127 @@
+name: Heatmap Telegram
+
+# 장 마감 후 오전: heatmap.zbbg.kr 트리맵(일간 변화 · 스마트머니 흐름) 두 장을 캡처해 텔레그램으로 보낸다.
+# 자동 실행 = 데일리 분석 → Sector Flow(Supabase 업로드) 가 끝난 직후 (스마트머니 점수가 그 세션으로 갱신된 뒤).
+# 같은 세션은 한 번만 보낸다 (Actions 캐시 키 heatmap-tg-<세션>). 수동 실행 force=true 면 다시 보낸다.
+on:
+  workflow_run:
+    workflows: ["Sector Flow (heatmap)"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "이미 보낸 세션이거나 화면이 최신 세션이 아니어도 발송"
+        required: false
+        type: boolean
+        default: false
+      send:
+        description: "텔레그램 발송 (끄면 캡처만 해서 아티팩트로 남김)"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heatmap-telegram
+  cancel-in-progress: false
+
+jobs:
+  send:
+    # 자동: Sector Flow 가 데일리 분석 뒤에 자동으로 돈 경우만 (수동 백필 실행은 제외)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_run')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUNBUFFERED: "1"
+      FORCE: ${{ github.event.inputs.force || 'false' }}
+      SEND: ${{ github.event.inputs.send || 'true' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt playwright==1.48.0
+          (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-nanum && fc-cache -f) >/dev/null 2>&1 || true
+          command -v google-chrome >/dev/null || python -m playwright install --with-deps chromium
+
+      - name: Resolve session
+        id: plan
+        run: |
+          set -euo pipefail
+          DATE="$(python3 -c 'from smartmoney.calendar import last_completed_session as s; print(s())')"
+          [[ "${DATE}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "::error::invalid session '${DATE}'"; exit 1; }
+          echo "date=${DATE}" >> "$GITHUB_OUTPUT"
+          echo "세션 ${DATE}"
+
+      - name: Already sent?
+        id: sent
+        uses: actions/cache/restore@v4
+        with:
+          path: .heatmap-sent
+          key: heatmap-tg-${{ steps.plan.outputs.date }}
+          lookup-only: true
+
+      - name: Capture
+        id: cap
+        if: steps.sent.outputs.cache-hit != 'true' || env.FORCE == 'true'
+        env:
+          DATE: ${{ steps.plan.outputs.date }}
+        run: |
+          set -euo pipefail
+          python3 tools/heatmap_capture.py --out-dir heatmap_out --expect "${DATE}"
+          echo "done=1" >> "$GITHUB_OUTPUT"
+
+      - name: Upload images
+        if: steps.cap.outputs.done == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: heatmap-${{ steps.plan.outputs.date }}
+          path: heatmap_out/
+          retention-days: 14
+
+      - name: Send to Telegram
+        id: tg
+        if: steps.cap.outputs.done == '1' && env.SEND == 'true'
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          set -uo pipefail
+          OK=0
+          for M in A C; do
+            READY="$(python3 -c "import json,sys; d=json.load(open('heatmap_out/heatmap.json')).get('$M',{}); print('1' if d.get('ok') and (not d.get('stale') or '${FORCE}'=='true') else '0')")"
+            if [ "${READY}" != "1" ]; then
+              echo "::warning::${M}: 캡처 실패 또는 최신 세션이 아님 — 보내지 않음"
+              continue
+            fi
+            python3 -c "import json; print(json.load(open('heatmap_out/heatmap.json'))['$M']['caption'])" \
+              | python3 tools/telegram_send.py --photo "heatmap_out/heatmap_${M}.png" | tee "tg_${M}.log"
+            grep -q "photo ok" "tg_${M}.log" && OK=$((OK+1))
+            sleep 2
+          done
+          echo "sent=${OK}" >> "$GITHUB_OUTPUT"
+          [ "${OK}" -gt 0 ] || echo "::warning::텔레그램으로 보낸 이미지가 없습니다"
+
+      # 두 장 모두 보낸 세션만 '보냄'으로 기록 (한 장이라도 빠지면 다음 실행에서 다시 시도)
+      - name: Mark sent
+        if: steps.tg.outputs.sent == '2'
+        run: mkdir -p .heatmap-sent && date -u +%FT%TZ > .heatmap-sent/at
+
+      - name: Save sent marker
+        if: steps.tg.outputs.sent == '2' && steps.sent.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .heatmap-sent
+          key: heatmap-tg-${{ steps.plan.outputs.date }}
