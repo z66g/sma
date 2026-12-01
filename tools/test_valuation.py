@@ -423,7 +423,7 @@ def main() -> int:
         VD.PUB_DIR, VD.RESEARCH_DIR, VD.REPORTS_DIR = _P(td) / "reports" / "valuation", _P(td) / "state", _P(td) / "reports"
         paths = VD.publish("TEST", vr, R)
         check("발행: 수치 JSON · 상세 HTML · 리서치 원본", all(p.exists() for p in paths.values()) and "VALUATION 0" in paths["html"].read_text(encoding="utf-8"))
-        pub = VD.read_published("TEST", vr["fair_value"] * 2, "2026-11-18")
+        pub = VD.read_published("TEST", vr["fair_value"] * 2, __import__("datetime").date.today().isoformat())  # 발행일(오늘) 기준 — 고정 날짜는 7일 뒤 실패
         check("SMA 조회: 세션 종가로 괴리율·판정 재산정 (모델 재계산 없음)",
               pub is not None and abs(pub["upside_pct"] + 50) < 0.01 and "OVER" in pub["verdict"] and pub["fair_value"] == round(vr["fair_value"], 2))
         check("SMA 조회 요약에 시나리오·리서치 일자 포함", pub["method"] == "RESEARCH" and set(pub["research"]["scenarios"]) == {"bear", "base", "bull"}
