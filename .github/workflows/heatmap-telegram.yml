@@ -20,6 +20,14 @@ on:
         required: false
         type: boolean
         default: true
+      modes:
+        description: "보낼 버전 (A = 일간 변화, C = 스마트머니 흐름)"
+        required: false
+        default: "A,C"
+      note:
+        description: "캡션 맨 위 한 줄 (예: 정정본 — 데이터 누락 수정)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -41,6 +49,8 @@ jobs:
       PYTHONUNBUFFERED: "1"
       FORCE: ${{ github.event.inputs.force || 'false' }}
       SEND: ${{ github.event.inputs.send || 'true' }}
+      MODES: ${{ github.event.inputs.modes || 'A,C' }}
+      NOTE: ${{ github.event.inputs.note || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -85,7 +95,7 @@ jobs:
           DATE: ${{ steps.plan.outputs.date }}
         run: |
           set -euo pipefail
-          python3 tools/heatmap_capture.py --out-dir heatmap_out --expect "${DATE}"
+          python3 tools/heatmap_capture.py --out-dir heatmap_out --expect "${DATE}" --modes "${MODES}" --note "${NOTE}"
           echo "done=1" >> "$GITHUB_OUTPUT"
 
       - name: Upload images
@@ -105,7 +115,10 @@ jobs:
         run: |
           set -uo pipefail
           OK=0
-          for M in A C; do
+          WANT=0
+          for M in $(printf '%s' "${MODES}" | tr ',' ' ' | tr '[:lower:]' '[:upper:]'); do
+            [[ "${M}" =~ ^[AC]$ ]] || continue
+            WANT=$((WANT+1))
             READY="$(python3 -c "import json,sys; d=json.load(open('heatmap_out/heatmap.json')).get('$M',{}); print('1' if d.get('ok') and (not d.get('stale') or '${FORCE}'=='true') else '0')")"
             if [ "${READY}" != "1" ]; then
               echo "::warning::${M}: 캡처 실패 또는 최신 세션이 아님 — 보내지 않음"
@@ -117,15 +130,17 @@ jobs:
             sleep 2
           done
           echo "sent=${OK}" >> "$GITHUB_OUTPUT"
+          # 자동 실행(두 장)에서 두 장 모두 보냈을 때만 '보냄' 기록 → 한 장이라도 빠지면 다음 실행에서 다시 시도
+          [ "${OK}" -eq 2 ] && [ "${WANT}" -eq 2 ] && echo "complete=1" >> "$GITHUB_OUTPUT" || true
           [ "${OK}" -gt 0 ] || echo "::warning::텔레그램으로 보낸 이미지가 없습니다"
 
       # 두 장 모두 보낸 세션만 '보냄'으로 기록 (한 장이라도 빠지면 다음 실행에서 다시 시도)
       - name: Mark sent
-        if: steps.tg.outputs.sent == '2'
+        if: steps.tg.outputs.complete == '1'
         run: mkdir -p .heatmap-sent && date -u +%FT%TZ > .heatmap-sent/at
 
       - name: Save sent marker
-        if: steps.tg.outputs.sent == '2' && steps.sent.outputs.cache-hit != 'true'
+        if: steps.tg.outputs.complete == '1' && steps.sent.outputs.cache-hit != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: heatmap-sent-${{ steps.plan.outputs.date }}

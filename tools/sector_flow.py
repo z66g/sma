@@ -93,8 +93,9 @@ def ohlcv_all(symbols: List[str], period: str) -> Dict[str, Dict[str, Dict[str, 
     out: Dict[str, Dict[str, Dict[str, float]]] = {}
     for i in range(0, len(symbols), 40):
         chunk = symbols[i:i + 40]
+        # threads=True 는 yfinance 시간대 캐시(sqlite)가 'database is locked' 로 종목을 통째로 빠뜨린다
         df = yf.download(chunk, period=period, interval="1d", auto_adjust=False, group_by="ticker",
-                         progress=False, threads=True)
+                         progress=False, threads=False)
         for s in chunk:
             try:
                 sub = df[s] if len(chunk) > 1 else df
@@ -109,6 +110,36 @@ def ohlcv_all(symbols: List[str], period: str) -> Dict[str, Dict[str, Dict[str, 
                                                "close": float(c), "volume": float(v or 0)}
             out[s] = rows
     return out
+
+
+def fill_missing(bars: Dict[str, Dict[str, Dict[str, float]]], symbols: List[str], days: List[date]) -> int:
+    """Yahoo 일봉이 아직 없거나 종가 NaN 으로만 게시된 거래일을 Alpaca SIP → Polygon 일봉으로 채운다.
+
+    장 마감 몇 시간 뒤에도 Yahoo 가 상장 종목의 당일 봉을 비워 두는 경우가 있다 (2026-11-30·12-01 세션: 109종목 중
+    68·4종목만 계산됨). 데일리 분석의 세션 봉 폴백과 같은 소스·순서를 쓴다.
+    """
+    from smartmoney import flow as F
+    filled, tried = 0, 0
+    for s in symbols:
+        have = bars.setdefault(s, {})
+        for d in days:
+            ds = d.isoformat()
+            if ds in have:
+                continue
+            tried += 1
+            b = None
+            try:
+                b = F.daily_bar(s, d)
+            except Exception as e:  # noqa: BLE001
+                log(f"{s} {ds}: alpaca daily bar failed ({type(e).__name__})")
+            if not b:
+                b, _src = S.fetch_session_bar(s, d)
+            if b and b.get("close"):
+                have[ds] = {k: float(b[k]) for k in ("open", "high", "low", "close", "volume")}
+                filled += 1
+    if tried:
+        log(f"fill-missing: {filled}/{tried} 빈 일봉을 Alpaca/Polygon 으로 채움")
+    return filled
 
 
 def meta_for(symbols: List[str], have: set) -> List[Dict[str, Any]]:
@@ -269,6 +300,7 @@ def main() -> int:
 
     period = "3y" if calc_n > 400 else "1y" if calc_n > 150 else "6mo"
     bars = ohlcv_all(symbols, period)
+    fill_missing(bars, symbols, days[-min(upload_n, UPLOAD_DAYS):])
     finra: Dict[str, Dict[str, tuple]] = {}
     listed: set = set()
     for i, d in enumerate(days):
@@ -314,6 +346,8 @@ def main() -> int:
     n_days = len({r["trade_date"] for r in rows})
     cov = sum(1 for r in rows if r["trade_date"] == session.isoformat())
     log(f"sector-flow: {len(rows)} rows · {n_days} days · session coverage {cov}/{len(symbols)} · OTC {sorted(otc)}")
+    if cov < 0.9 * len(symbols):
+        print(f"::warning::세션 {session} 계산 종목 {cov}/{len(symbols)} — 일봉 원천이 아직 비어 있음 (heatmap 텔레그램은 점수 커버리지가 낮으면 스마트머니 이미지를 보내지 않는다)")
     if a.dry_run or not SUPABASE_KEY:
         if not SUPABASE_KEY and not a.dry_run:
             print("::warning::SUPABASE_SECRET_KEY 미설정 — 업로드 생략")

@@ -46,7 +46,8 @@ def capture(base: str, mode: str, out: Path, attempts: int = 3) -> dict:
                     meta = pg.eval_on_selector(
                         "main",
                         "e => ({session: e.dataset.session, bucket: e.dataset.bucket, summary: e.dataset.summary,"
-                        " leaves: document.querySelectorAll('.tm-leaf').length})",
+                        " leaves: document.querySelectorAll('.tm-leaf').length,"
+                        " scored: [...document.querySelectorAll('.tm-leaf')].filter(x => !/—$/.test(x.getAttribute('aria-label') || '')).length})",
                     )
                     # full_page 캡처는 일부 Chrome 버전에서 절대 위치 타일을 빼먹는다 → 창 높이를 페이지 길이에 맞춰 찍는다
                     h = int(pg.evaluate("document.documentElement.scrollHeight"))
@@ -64,7 +65,10 @@ def capture(base: str, mode: str, out: Path, attempts: int = 3) -> dict:
     raise RuntimeError(f"capture {mode} failed: {last}")
 
 
-def caption(mode: str, meta: dict, base: str) -> str:
+MIN_COVERAGE = 0.85   # 값(등락률·점수)이 있는 타일 비율이 이보다 낮으면 보내지 않는다
+
+
+def caption(mode: str, meta: dict, base: str, note: str = "") -> str:
     s = meta.get("session") or ""
     try:
         d = date.fromisoformat(s)
@@ -74,8 +78,9 @@ def caption(mode: str, meta: dict, base: str) -> str:
     parts = " · ".join(f"{html.escape(x['name'])} <b>{html.escape(x['value'])}</b>" for x in meta.get("summary", []))
     note = "\n<i>※ 최신 세션 데이터가 아직 반영되지 않았습니다</i>" if meta.get("stale") else ""
     unit = "종목 평균 점수(−1 매도 ~ +1 매수)" if mode == "C" else "시총 가중 등락률"
+    head = f"<b>{html.escape(note)}</b>\n" if note else ""
     return (
-        f"<b>MONEYFLOW HEATMAP · {TITLES[mode]}</b>\n{day}\n{parts}\n"
+        f"{head}<b>MONEYFLOW HEATMAP · {TITLES[mode]}</b>\n{day}\n{parts}\n"
         f"<i>{unit}</i>{note}\n<a href=\"{base}\">{html.escape(base.replace('https://', ''))}</a>"
     )
 
@@ -86,6 +91,7 @@ def main() -> int:
     ap.add_argument("--out-dir", default=".")
     ap.add_argument("--modes", default="A,C")
     ap.add_argument("--expect", default="", help="기대 세션 (YYYY-MM-DD) — 다르면 stale")
+    ap.add_argument("--note", default="", help="캡션 맨 위에 붙일 한 줄 (예: 정정본)")
     a = ap.parse_args()
     out = Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -101,11 +107,15 @@ def main() -> int:
             result[m] = {"ok": False}
             continue
         meta["stale"] = bool(a.expect) and meta.get("session") != a.expect
-        meta["ok"] = meta.get("leaves", 0) > 0
+        n = meta.get("leaves", 0)
+        meta["coverage"] = round(meta.get("scored", 0) / n, 3) if n else 0.0
+        meta["ok"] = n > 0 and meta["coverage"] >= MIN_COVERAGE
         meta["png"] = str(png)
-        meta["caption"] = caption(m, meta, base)
+        meta["caption"] = caption(m, meta, base, a.note)
         result[m] = meta
-        print(f"{m}: session={meta.get('session')} leaves={meta.get('leaves')} stale={meta['stale']}")
+        print(f"{m}: session={meta.get('session')} leaves={n} coverage={meta['coverage']:.0%} stale={meta['stale']}")
+        if n and not meta["ok"]:
+            print(f"::warning::{m}: 값이 있는 종목 {meta.get('scored')}/{n} — 데이터가 덜 모여 보내지 않음", file=sys.stderr)
     (out / "heatmap.json").write_text(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if any(v.get("ok") for v in result.values()) else 1
 
