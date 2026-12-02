@@ -1,0 +1,73 @@
+name: Flow Backfill (research)
+
+# 체결 단위(Alpaca SIP) 과거 자료를 받아 아티팩트로 남긴다 — 변곡점 연구용, 저장소에는 쓰지 않는다.
+# 계정 전체 호출 한도를 나눠 쓰므로 묶음(part)은 하나씩 차례로 돈다. 데일리 분석 시각(02:00 UTC)과 겹치지 않게 실행할 것.
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "거래일 수"
+        required: false
+        default: "250"
+      end:
+        description: "마지막 세션 (YYYY-MM-DD, 빈 값 = 최근 완료 세션)"
+        required: false
+        default: ""
+      parts:
+        description: "종목 묶음 (JSON 배열, 묶음마다 쉼표로 구분한 티커)"
+        required: false
+        default: '["TSLA,IREN,MRVL","IONQ,ASTS,LITE,VRT,COIN,MDT,XE,FLNC,ICE,KEEL,XYL,KBR,LEU"]'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flow-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(github.event.inputs.parts) }}
+    env:
+      ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+      ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+      PYTHONUNBUFFERED: "1"
+      PART: ${{ matrix.part }}
+      DAYS: ${{ github.event.inputs.days }}
+      END: ${{ github.event.inputs.end }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Backfill
+        run: |
+          set -euo pipefail
+          [[ "${PART}" =~ ^[A-Z,.]+$ ]] || { echo "::error::invalid part"; exit 1; }
+          [[ "${DAYS}" =~ ^[0-9]+$ ]] || { echo "::error::invalid days"; exit 1; }
+          ARGS=(--tickers "${PART}" --days "${DAYS}" --out flow_hist --budget-min 320)
+          [ -n "${END}" ] && ARGS+=(--end "${END}")
+          python3 tools/flow_backfill.py "${ARGS[@]}"
+      - name: Artifact name
+        if: always()
+        id: nm
+        run: echo "n=$(printf '%s' "${PART}" | cut -d, -f1)-$(printf '%s' "${PART}" | tr -cd ',' | wc -c)" >> "$GITHUB_OUTPUT"
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flow-hist-${{ steps.nm.outputs.n }}
+          path: flow_hist/
+          retention-days: 30
+          compression-level: 9
