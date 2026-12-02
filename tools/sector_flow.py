@@ -142,6 +142,36 @@ def fill_missing(bars: Dict[str, Dict[str, Dict[str, float]]], symbols: List[str
     return filled
 
 
+def wait_ready(symbols: List[str], session: date, rounds: int, wait_min: float) -> bool:
+    """세션 데이터가 다 들어올 때까지 기다린다 (일일 자동 실행 전용).
+
+    준비 = FINRA 상장 종목 파일(CNMS)이 게시됨 + 세션 일봉이 98% 이상 종목에 있음 (Yahoo 빈 칸은 Alpaca/Polygon 으로 채운 뒤).
+    준비가 안 됐으면 wait_min 분 쉬고 다시 확인, rounds 번까지. 끝내 안 되면 있는 데이터로 진행한다
+    (텔레그램 쪽이 점수 커버리지가 낮은 이미지를 보내지 않는다).
+    """
+    from smartmoney import net as N
+    ds = session.isoformat()
+    url = f"https://cdn.finra.org/equity/regsho/daily/CNMSshvol{session.strftime('%Y%m%d')}.txt"
+    for i in range(rounds + 1):
+        S._REGSHO_MEMO.pop(ds, None)
+        try:
+            N._cache_path(url, ".txt").with_suffix(".404").unlink(missing_ok=True)   # 미게시 캐시(30분) 무시
+        except Exception:  # noqa: BLE001
+            pass
+        cn = S.finra_regsho(session) or {}
+        bars = ohlcv_all(symbols, "5d")
+        fill_missing(bars, symbols, [session])
+        have = sum(1 for s in symbols if ds in (bars.get(s) or {}))
+        ready = len(cn) > 0 and have >= 0.98 * len(symbols)
+        log(f"ready-check {i + 1}/{rounds + 1}: finra cnms {len(cn)} · 일봉 {have}/{len(symbols)} → {'준비됨' if ready else '대기'}")
+        if ready:
+            return True
+        if i < rounds:
+            time.sleep(wait_min * 60)
+    print(f"::warning::세션 {ds} 데이터가 {rounds}회 대기 후에도 다 들어오지 않음 — 있는 데이터로 진행")
+    return False
+
+
 def meta_for(symbols: List[str], have: set) -> List[Dict[str, Any]]:
     import yfinance as yf
     rows = []
@@ -279,6 +309,8 @@ def main() -> int:
     ap.add_argument("--date", default="")
     ap.add_argument("--backfill", type=int, default=0, help="업로드할 과거 거래일 수 (0 = 일일 모드)")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--wait-rounds", type=int, default=0, help="세션 데이터가 다 들어올 때까지 다시 확인할 횟수 (일일 자동 실행)")
+    ap.add_argument("--wait-min", type=float, default=20, help="재확인 간격(분)")
     a = ap.parse_args()
     session = cal.parse_date(a.date) if a.date else cal.last_completed_session()
     upload_n = a.backfill or UPLOAD_DAYS
@@ -297,6 +329,9 @@ def main() -> int:
         theme_of[e["symbol"]] = {"grp": "etf", "theme_id": None, "team": None, "sector": e["sector"]}
     symbols = sorted(theme_of)
     log(f"sector-flow: session {session} · {len(symbols)} symbols · calc {calc_n}d · upload from {up_from}")
+
+    if a.wait_rounds > 0 and not a.backfill:
+        wait_ready(symbols, session, a.wait_rounds, a.wait_min)
 
     period = "3y" if calc_n > 400 else "1y" if calc_n > 150 else "6mo"
     bars = ohlcv_all(symbols, period)

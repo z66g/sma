@@ -1,6 +1,8 @@
 name: Sector Flow (heatmap)
 
 # 섹터/테마 자금 흐름 → heatmap Supabase(flow_daily). 데일리 분석이 끝나면 자동 실행.
+# 자동 실행은 세션 데이터(FINRA 상장 종목 파일 + 일봉 98%)가 다 들어올 때까지 20분 간격으로 최대 5회 기다린 뒤 계산한다
+# → 끝나면 Heatmap Telegram 이 이어서 돈다 (발송 시각 = 데이터가 다 모인 시각).
 # 수동 실행: backfill 에 거래일 수(예: 500)를 넣으면 과거 구간을 다시 계산해 업로드한다.
 on:
   workflow_run:
@@ -28,7 +30,7 @@ jobs:
   flow:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     env:
       SUPABASE_URL: https://kvanenrmzupllpnrlknx.supabase.co
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
@@ -57,4 +59,6 @@ jobs:
           DT="${{ github.event.inputs.date || '' }}"
           [ "${BF}" != "0" ] && ARGS="${ARGS} --backfill ${BF}"
           [ -n "${DT}" ] && ARGS="${ARGS} --date ${DT}"
+          # 데일리 분석 뒤 자동 실행일 때만 데이터 대기
+          [ "${{ github.event_name }}" = "workflow_run" ] && ARGS="${ARGS} --wait-rounds 5 --wait-min 20"
           python3 tools/sector_flow.py ${ARGS}

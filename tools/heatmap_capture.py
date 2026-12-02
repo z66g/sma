@@ -65,7 +65,7 @@ def capture(base: str, mode: str, out: Path, attempts: int = 3) -> dict:
     raise RuntimeError(f"capture {mode} failed: {last}")
 
 
-MIN_COVERAGE = 0.85   # 값(등락률·점수)이 있는 타일 비율이 이보다 낮으면 보내지 않는다
+MIN_COVERAGE = 0.95   # 값(등락률·점수)이 있는 타일 비율이 이보다 낮으면 보내지 않는다
 
 
 def caption(mode: str, meta: dict, base: str, note: str = "") -> str:
