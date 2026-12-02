@@ -373,6 +373,21 @@ def main() -> int:
                 r["ctb_fee"] = borrow[s].get("fee")
                 r["borrow_avail"] = borrow[s].get("available")
             rows.append({k: _clean(v) for k, v in r.items()})
+    # 매집 추적(마감 30분 흐름 · ATS 비중) — 데일리 워크플로가 남긴 state/closeflow/{세션}.json 을 그대로 옮긴다 (여기서 계산하지 않음)
+    from smartmoney import closeflow as CF
+    acc_cache: Dict[str, Dict[str, Any]] = {}
+    n_acc = 0
+    for r in rows:
+        ds = r["trade_date"]
+        if ds not in acc_cache:
+            acc_cache[ds] = ((CF.load(ds) or {}).get("symbols") or {})
+        v = acc_cache[ds].get(r["symbol"])
+        r.update(close_acc_z=(v or {}).get("z"), close_acc_pct=(v or {}).get("pct"), close_lh60=(v or {}).get("lh60"),
+                 close_ret60=(v or {}).get("ret60"), ats_share=(v or {}).get("ats_share"), ats_chg=(v or {}).get("ats_chg"),
+                 acc_stage=(v or {}).get("stage"))
+        n_acc += 1 if (v and ds == session.isoformat()) else 0
+    log(f"sector-flow: 매집 추적 값이 있는 세션 종목 {n_acc}")
+
     keys = sorted({k for r in rows for k in r})      # PostgREST 일괄 upsert 는 모든 행의 키가 같아야 한다
     for r in rows:
         for k in keys:
