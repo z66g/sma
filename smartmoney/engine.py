@@ -16,6 +16,7 @@ from . import regimes as R
 from . import quality as Q
 from . import sources as S
 from . import valuation_desk as VD
+from . import evidence as EVD
 from .net import log
 
 INDEX_ROOTS = {"SPX": {"SPX", "SPXW"}, "NDX": {"NDX", "NDXP"}, "RUT": {"RUT", "RUTW"}, "VIX": {"VIX", "VIXW"}}
@@ -223,6 +224,7 @@ class SmartMoneyAnalyzer:
             "pattern_detail": pat["detail"], "scenarios": scen, "phase": phase, "levels": levels,
             "events": events, "news": data.get("news") or [], "filings": (data.get("sec") or {}).get("filings") or [],
             "quality": quality, "history": history, "ohlcv": ohlcv[-160:], "valuation": valuation,
+            "evidence": None if self.is_index else EVD.load(),
             "calendar": {k: (v.isoformat() if isinstance(v, date) else v) for k, v in calx.items()},
         }
 

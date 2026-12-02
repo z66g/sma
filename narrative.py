@@ -571,6 +571,26 @@ def valuation_block(ticker: str, today: dict) -> List[str]:
             "```json", json.dumps(_prune(digest), ensure_ascii=False, indent=1), "```"]
 
 
+def evidence_block() -> List[str]:
+    """검증 현황 — 리포트 전망 요소의 과거 성적(tools/scorecard.py). 확인되지 않은 요소를 전망의 근거로 단정하지 않게 한다."""
+    try:
+        from smartmoney import evidence as EVD
+        ev = EVD.load()
+    except Exception:  # noqa: BLE001
+        ev = None
+    if not ev:
+        return []
+    rows = [{"element": i["label"], "verdict": i["status_ko"], "effect": i.get("effect"), "unit": i.get("unit"), "t": i.get("t"),
+             "sample": f"{i.get('n')}건/{i.get('days')}일", "note": i.get("detail")} for i in ev["items"]]
+    return ["", "## 검증 현황 (전망 요소의 과거 성적 — 과거 리포트를 이후 실제 주가와 대조한 결과)",
+            "규칙: (1) verdict 가 '확인됨'이 아닌 요소(시나리오 확률·Phase 3 방향·레이어 신호·Max Pain·지지/저항·패턴 등)는 "
+            "'현재 포지션이 이렇다'는 서술에만 쓰고, 그것만으로 방향·목표가를 단정하지 않는다. "
+            "(2) 방향이나 목표를 말할 때는 '모델 판정'이라고 밝히고, 그 판정의 과거 성적(verdict·effect)을 한 번은 함께 적는다. "
+            "(3) '반대로 나타남'인 요소는 근거로 쓰지 않는다. (4) 다크풀 비중·공매도 비중·OI·GEX 같은 측정값 자체는 검증 대상이 아니므로 사실로 인용해도 된다. "
+            "(5) CONFIDENCE & LIMITATIONS 에 이 검증 현황을 한 문장으로 요약한다.",
+            "```json", json.dumps({"summary": EVD.summary_line(ev), "window": ev.get("window"), "items": rows}, ensure_ascii=False, indent=1), "```"]
+
+
 def build_user_text(ticker: str, mode: str, series: List[dict]) -> Tuple[str, str]:
     today = series[-1]
     n_days = len(series)
@@ -605,6 +625,7 @@ def build_user_text(ticker: str, mode: str, series: List[dict]) -> Tuple[str, st
         "```",
     ]
     parts += valuation_block(ticker, today)
+    parts += evidence_block()
     if n_days > 1:
         parts += ["", f"## 시계열 ({n_days}개 세션, CSV — 빈 칸 = 데이터 없음, net_gex_m = 백만 단위)",
                   "```csv", to_csv(series), "```"]

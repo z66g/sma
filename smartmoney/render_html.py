@@ -295,6 +295,30 @@ def _valuation_block(a: Dict[str, Any], T: str) -> str:
             + card(v, f"../tickers/{e(T)}/valuation.html"))
 
 
+_EV_KIND = {"SUPPORTED": "pos", "UNPROVEN": "warn", "CONTRADICTED": "neg", "INSUFFICIENT": "info"}
+
+
+def _evidence_block(a: Dict[str, Any]) -> str:
+    """검증 현황 — 이 리포트의 전망 요소가 과거에 실제 주가와 얼마나 맞았나 (tools/scorecard.py 결과를 그대로 표시)."""
+    ev = a.get("evidence")
+    if not ev or not ev.get("items"):
+        return ""
+    from . import evidence as EVD
+    rows = []
+    for i in ev["items"]:
+        eff = "—" if i.get("effect") is None else f"{i['effect']:+.2f}{e(i.get('unit') or '')}"
+        t = "" if i.get("t") is None else f" (t {i['t']:+.1f})"
+        note = " · ".join(x for x in (e(i.get("detail") or ""), f"{i.get('n')}건 / {i.get('days')}일") if x)
+        rows.append([f'<b>{e(i["label"])}</b>', pill(i["status_ko"], _EV_KIND.get(i["status"], "info"), i.get("what") or ""),
+                     f"{eff}{t}", f'<span style="color:{MUTED};">{note}</span>'])
+    intro = (f'{e(EVD.summary_line(ev))}. \'미확인\'은 틀렸다는 뜻이 아니라, 지금까지의 표본으로는 우연과 구분되지 않는다는 뜻입니다. '
+             '다크풀·공매도·옵션 수치 같은 측정값 자체는 검증 대상이 아니고, 그것을 근거로 한 방향·수준 전망만 실제 주가와 대조합니다. '
+             f'<a href="{EVD.URL}">전체 점검표</a>')
+    return ('<div class="eh2">검증 현황 · 이 리포트의 전망 요소가 과거에 얼마나 맞았나</div>'
+            f'<div style="font-size:12px;color:{MUTED};margin:0 0 8px;">{intro}</div>'
+            + table(["전망 요소", "판정", "효과", "근거"], rows, mode="card"))
+
+
 def _num(x: Optional[float], d: int = 2, prefix: str = "", suffix: str = "") -> str:
     return "N/A" if x is None else f"{prefix}{x:,.{d}f}{suffix}"
 
@@ -341,6 +365,7 @@ def render(a: Dict[str, Any], md_text: str = "") -> str:
   <div class="eh2">다음 확인 포인트</div>
   {_watch(C.watch_points(a))}
   {_valuation_block(a, T)}
+  {_evidence_block(a)}
 </div>"""
     tk = C.takeaways(a)
 

@@ -975,6 +975,7 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
   <a href="#sec-review">검토 종목<span class="c" id="nav-review-c"></span></a>
   <a href="#sec-archive" id="nav-archive">히스토리<span class="c" id="nav-archive-c"></span></a>
   <a href="#mgmt">관리</a>
+  <a href="scorecard.html" title="과거 리포트의 전망을 이후 실제 주가와 대조한 결과">신뢰도 점검</a>
 </nav>
 
 <div id="mgmt">

@@ -58,6 +58,8 @@ def render_json(a: Dict[str, Any]) -> str:
         out["l3"]["pinning"] = l3["pinning"]
     if a.get("valuation"):
         out["valuation"] = a["valuation"]              # Valuation Desk 가 발행한 요약 수치 그대로 (세션 종가로 괴리율만 재산정)
+    if a.get("evidence"):
+        out["evidence"] = a["evidence"]                # 전망 요소의 과거 검증 결과 (tools/scorecard.py)
     return json.dumps(out, ensure_ascii=False, indent=1, default=str)
 
 
@@ -101,6 +103,21 @@ def _md_valuation(v: Optional[Dict[str, Any]]) -> List[str]:
     if v.get("implied_cagr_5y") is not None and v.get("base_cagr_5y") is not None:
         rows.append(f"| Market-implied 5y Revenue CAGR | {v['implied_cagr_5y'] * 100:.1f}% (기계적 가정 {v['base_cagr_5y'] * 100:.1f}%) |")
     return rows
+
+
+def _md_evidence(ev: Optional[Dict[str, Any]]) -> List[str]:
+    if not ev or not ev.get("items"):
+        return []
+    from . import evidence as EVD
+    w = ev.get("window") or {}
+    out = ["---", "", "## 검증 현황 (전망 요소의 과거 성적)", "", EVD.summary_line(ev) + ".", "",
+           "| 전망 요소 | 판정 | 효과 | t | 표본 |", "|---|---|---|---|---|"]
+    for i in ev["items"]:
+        eff = "—" if i.get("effect") is None else f"{i['effect']:+.2f}{i.get('unit') or ''}"
+        t = "—" if i.get("t") is None else f"{i['t']:+.1f}"
+        out.append(f"| {i['label']} | {i['status_ko']} | {eff} | {t} | {i.get('n')}건 / {i.get('days')}일 |")
+    out += ["", f"미확인 = 지금까지의 표본으로는 우연과 구분되지 않음. 기준 구간 {w.get('from')} ~ {w.get('to')}.", ""]
+    return out
 
 
 def _md_phase(a: Dict[str, Any]) -> List[str]:
@@ -171,6 +188,7 @@ def render_markdown(a: Dict[str, Any]) -> str:
         f"| Raw Score · Macro | {s['raw_score']:+.3f} · {s.get('macro')} |",
         f"| Patterns | {', '.join(C.KO_PAT.get(p, p) for p in a['patterns']) or 'none'} |",
         *_md_valuation(a.get("valuation")), "",
+        *_md_evidence(a.get("evidence")),
         "---", "", "## Architect Phase Structure",
         *_md_phase(a), "",
         "---", "", "## 3-Line Summary",

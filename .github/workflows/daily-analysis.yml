@@ -103,6 +103,9 @@ jobs:
           # 같은 이름의 레거시 v2 파일(=직전 세션 데이터)이 덮어써지지 않게 _v2/ 로 보존
           python3 tools/session_files.py preserve-legacy "${DATE}"
 
+          # 신뢰도 점검: 과거 리포트의 전망을 이후 실제 주가와 대조 → state/scorecard.json (오늘 리포트의 '검증 현황'에 실림)
+          timeout 300 python3 tools/scorecard.py || echo "::warning::scorecard failed — 리포트는 직전 점검 결과로 생성"
+
           OK=""; SKIPPED=""; FAILED=""
           FIRST=1
           for T in ${TICKERS}; do

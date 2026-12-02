@@ -23,6 +23,7 @@
 12. [File Output Rules](#12-file-output-rules)
 13. [API Source Map](#13-api-source-map)
 14. [Fundamental Fair Value Engine](#14-fundamental-fair-value-engine)
+15. [Report Reliability Scorecard](#15-report-reliability-scorecard)
 
 ---
 
@@ -1779,6 +1780,30 @@ COMPUTATION (deterministic engine)
 - Analysts are subagents on the opus model. An independent audit (`docs/VALUATION_AUDIT.md`, separate opus agent) is
   required when fair/price > 3 or < 1/3 or the start operating margin is below -5% (updates: only if the value moved more
   than 30% or the verdict direction changed); `valuation.py publish` refuses without an `audit` record in that case.
+```
+
+---
+
+## 15. REPORT RELIABILITY SCORECARD
+
+> Code: `tools/scorecard.py` (evaluation + page), `smartmoney/evidence.py` (loader). Research notes: `research/`.
+
+The forward-looking parts of a report (scenario probabilities, Phase 3 direction, layer signals, Max Pain, gamma regime,
+support/resistance, patterns) are checked against what prices actually did afterwards. Measurements themselves
+(dark pool %, short %, OI, GEX) are not "claims" and are not scored.
+
+```
+- Daily workflow runs `tools/scorecard.py` before the analysis loop → `state/scorecard.json` + `reports/scorecard.html`.
+- Session date: v3 report = its date; legacy v2 report = trading day before its (KST run) date.
+- Entry = next session open, evaluation = 10 trading days later (unless stated), excess = vs SPY over the same span.
+- Statistics are clustered by date (same-day tickers are not independent), Newey-West t.
+- Verdict: < 40 dates → INSUFFICIENT · t >= +2 in the claimed direction → SUPPORTED · t <= -2 → CONTRADICTED · else UNPROVEN.
+- Each claim is scored for the whole archive and for the current engine (v3) separately; reports show v3 once it has 40 dates.
+- Report JSON key `evidence`, briefing block "검증 현황" (not a numbered section), Markdown section, dashboard link "신뢰도 점검".
+- The weekly narrative prompt receives the same table with the rule: an element that is not SUPPORTED may describe current
+  positioning but must not be the sole basis for a direction or target; a CONTRADICTED element is not used as evidence.
+- A new signal is promoted into scenario probabilities only after it is SUPPORTED on the scorecard (or in a documented
+  out-of-sample test under `research/`). Never tune a signal on the scorecard and report the same numbers as validation.
 ```
 
 ---
