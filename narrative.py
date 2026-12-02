@@ -471,6 +471,8 @@ def snapshot(row: dict) -> dict:
         "l2": _pick(row.get("l2"), L2_KEYS),
         "l3": _pick(row.get("l3"), L3_KEYS),
         "l4": _pick(row.get("l4"), L4_KEYS),
+        # 검증 중인 지표: 마감 30분 흐름과 가격의 괴리(pct = 비교 종목 중 순위), 다크풀(ATS) 비중 변화. 확률에는 미반영
+        "accumulation_tracking": row.get("accumulation"),
     }
     return _prune(snap)
 
@@ -587,7 +589,10 @@ def evidence_block() -> List[str]:
             "'현재 포지션이 이렇다'는 서술에만 쓰고, 그것만으로 방향·목표가를 단정하지 않는다. "
             "(2) 방향이나 목표를 말할 때는 '모델 판정'이라고 밝히고, 그 판정의 과거 성적(verdict·effect)을 한 번은 함께 적는다. "
             "(3) '반대로 나타남'인 요소는 근거로 쓰지 않는다. (4) 다크풀 비중·공매도 비중·OI·GEX 같은 측정값 자체는 검증 대상이 아니므로 사실로 인용해도 된다. "
-            "(5) CONFIDENCE & LIMITATIONS 에 이 검증 현황을 한 문장으로 요약한다.",
+            "(5) CONFIDENCE & LIMITATIONS 에 이 검증 현황을 한 문장으로 요약한다. "
+            "(6) scenarios.calibrated 가 있으면 모델 확률 옆에 '보정 확률(과거 같은 판정의 실제 결과)'을 함께 적는다. "
+            "(7) accumulation_tracking 은 검증 중인 지표다 — 단계(stage_ko)·마감 30분 흐름 순위·ATS 비중 변화를 한 문단으로 사실만 전하고, "
+            "'검증 중'임을 밝히며, 이것만으로 매집·분산을 단정하지 않는다.",
             "```json", json.dumps({"summary": EVD.summary_line(ev), "window": ev.get("window"), "items": rows}, ensure_ascii=False, indent=1), "```"]
 
 

@@ -1804,6 +1804,34 @@ support/resistance, patterns) are checked against what prices actually did after
   positioning but must not be the sole basis for a direction or target; a CONTRADICTED element is not used as evidence.
 - A new signal is promoted into scenario probabilities only after it is SUPPORTED on the scorecard (or in a documented
   out-of-sample test under `research/`). Never tune a signal on the scorecard and report the same numbers as validation.
+- Calibrated probabilities: the scorecard tabulates, per bucket of (P[A] - P[C]), how often the next 10 trading days ended
+  up / flat / down (threshold = half the ticker's usual 10-day move; small buckets shrunk toward the overall frequency).
+  Reports show them next to the model probabilities (`scenarios.calibrated`); the model probabilities are not replaced.
+```
+
+### 15.1 Accumulation tracker (candidate signal, live-tracked)
+
+> Code: `smartmoney/closeflow.py`, `tools/closeflow.py`. Evidence: `research/divergence_2026_12/`.
+
+```
+- Closing-30-minute flow: sum of the 15:30-16:00 bar returns over 60 sessions, minus the part explained by 60-day
+  volatility and 60-day return (two-step cross-sectional residual over the heatmap universe + watchlist, ETFs excluded
+  from the fit). Reported as z and percentile. Top 20% = accumulation suspected, bottom 20% = distribution suspected.
+- ATS share: FINRA weekly ATS / (ATS + non-ATS OTC), last 4 weeks vs the 13 weeks before (about 3 weeks late).
+  A top-third change upgrades "suspected" to "confirmed" (bottom third for distribution).
+- The daily workflow writes state/closeflow/{session}.json before the analysis; that file is the live record the
+  scorecard evaluates (claim `close_acc`, top vs bottom 20%, 20 trading days). No back-filled values count as live.
+- Report JSON key `accumulation`, briefing block "매집 추적" — never part of scenario probabilities until SUPPORTED.
+```
+
+### 15.2 Pattern definitions tightened (2026-12)
+
+```
+- FINAL_ABSORPTION: real downtrend (20-day slope < 0 and close below SMA50) and 4 of 5 conditions, or 3 including the
+  closing block concentration. 3 of 5 without it is "PARTIAL" in pattern_detail only. (Before: 26% of reports.)
+- GAMMA_SQUEEZE_SETUP: call-heavy positioning AND (dealers short gamma, or spot within 3% below the call wall with
+  rising OI). (Before: call-heavy alone, 42% of reports.)
+- These were narrowed from the definitions and firing frequency only, not from returns.
 ```
 
 ---

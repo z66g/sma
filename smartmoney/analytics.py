@@ -921,8 +921,13 @@ def detect_patterns(ohlcv: List[Dict], minute: List[Dict], l1: Dict, l2: Dict, l
                 any(conds[:-1]):
             found.append("THETA_BURN_BREAKOUT")
 
-    # Final Absorption (하락 추세 끝단에서 5개 중 ≥3)
-    downtrend = (l4.get("slope20_pct") or 0) < 0 or (l4.get("slope5_pct") or 0) < 0
+    # Final Absorption — 하락 추세 끝단에서 5개 중 4개 이상 (3개는 '부분 흡수'로 detail 에만 남긴다).
+    # 2026-12 정리: 예전 조건(5일 또는 20일 기울기가 음수 + 3개 충족)은 CTB 안정·공매도 감소·다크풀 40%만으로도 채워져
+    # 전체 리포트의 26%에서 떴다. 정의대로 (1) 실제 하락 추세(20일 기울기 음수이면서 50일선 아래)이고
+    # (2) 4개 이상 충족하거나, 3개라도 핵심 조건인 마감 블록 집중(c1)이 들어 있을 때만 패턴으로 올린다.
+    # 조건은 수익률을 보고 고른 것이 아니라 정의와 발동 빈도만으로 정했다 (CLAUDE.md 15장).
+    sma50, last_close = l4.get("sma50"), (ohlcv[-1]["close"] if ohlcv else None)
+    downtrend = (l4.get("slope20_pct") or 0) < 0 and (sma50 is None or last_close is None or last_close < sma50)
     fa = {}
     by_day: Dict[str, List[Dict]] = {}
     for b in minute:
@@ -957,16 +962,25 @@ def detect_patterns(ohlcv: List[Dict], minute: List[Dict], l1: Dict, l2: Dict, l
     fa["c4_ctb_stable_or_down"] = None if l2.get("ctb_fee") is None else (cd is None or cd <= 5)
     fa["c5_short_pct_falling"] = (l2.get("short_slope5") or 0) < 0
     met = sum(1 for k, v in fa.items() if k.startswith("c") and v is True)
-    detail["final_absorption"] = {**fa, "met": met, "downtrend_context": downtrend}
-    if downtrend and met >= 3:
+    stage = "COMPLETE" if met >= 4 else "PARTIAL" if met == 3 else "NONE"
+    detail["final_absorption"] = {**fa, "met": met, "downtrend_context": downtrend, "stage": stage}
+    if downtrend and (met >= 4 or (met == 3 and fa.get("c1_close_block_concentration") is True)):
         found.append("FINAL_ABSORPTION")
 
     if l2.get("low_ctb_paradox"):
         found.append("LOW_CTB_PARADOX")
     if l2.get("scenario") == "SHORT_SQUEEZE_RISK":
         found.append("SHORT_SQUEEZE_RISK")
+    # 감마 스퀴즈 셋업 — 콜 쏠림(L3 시나리오)만으로는 부족하다. 스퀴즈는 딜러가 숏감마일 때(가격이 오르면 따라 사야 할 때)
+    # 생기므로, 음감마 구간이거나 콜월 3% 이내에서 미결제약정이 늘고 있을 때만 패턴으로 올린다.
+    # (예전에는 콜 쏠림만으로 전체 리포트의 42%에서 떴다.)
     if l3.get("scenario") == "GAMMA_SQUEEZE":
-        found.append("GAMMA_SQUEEZE_SETUP")
+        spot_, cw = (ohlcv[-1]["close"] if ohlcv else None), l3.get("call_wall")
+        near_wall = bool(spot_ and cw and 0 <= (cw - spot_) / spot_ <= 0.03 and (l3.get("oi_trend_pct") or 0) > 0)
+        short_gamma = l3.get("gamma_regime") == "NEGATIVE" or (l3.get("net_gex") or 0) < 0
+        detail["gamma_squeeze"] = {"call_heavy": True, "short_gamma": short_gamma, "near_call_wall_with_rising_oi": near_wall}
+        if short_gamma or near_wall:
+            found.append("GAMMA_SQUEEZE_SETUP")
     if l3.get("scenario") == "PINNING":
         found.append("OPTION_PINNING")
     if l3.get("binary_event"):

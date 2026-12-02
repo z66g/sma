@@ -295,6 +295,52 @@ def _valuation_block(a: Dict[str, Any], T: str) -> str:
             + card(v, f"../tickers/{e(T)}/valuation.html"))
 
 
+def _calibrated_line(s: Dict[str, Any], compact: bool = False) -> str:
+    """보정 확률 — 같은 판정을 받았던 과거 리포트의 실제 결과 빈도 (모델 확률 옆에 나란히 표시)."""
+    c = s.get("calibrated")
+    if not c:
+        return ""
+    bar = (f'<div class="pm" style="height:16px;font-size:10px;margin-top:4px;">'
+           f'<div style="width:{c["A"]}%;background:{BULL};opacity:.55;">{c["A"]:.0f}%</div>'
+           f'<div style="width:{c["B"]}%;background:{WARN};opacity:.55;">{c["B"]:.0f}%</div>'
+           f'<div style="width:{c["C"]}%;background:{BEAR};opacity:.55;">{c["C"]:.0f}%</div></div>')
+    head = (f'<div style="font-size:11px;color:{MUTED};margin-top:8px;"><b style="color:{TXT};">보정 확률</b> · 같은 판정을 받았던 과거 리포트 '
+            f'{c["n"]:,}건의 실제 {c["horizon_days"]}거래일 결과: 상승 {c["A"]:.0f}% · 횡보 {c["B"]:.0f}% · 하락 {c["C"]:.0f}%')
+    if compact:
+        return head + "</div>" + bar
+    return (head + f' (전체 평균 {c["base"]["A"]:.0f} / {c["base"]["B"]:.0f} / {c["base"]["C"]:.0f}). '
+            '위 모델 확률은 그대로 두고, 그 판정이 과거에 실제로 어떻게 끝났는지를 나란히 보여 줍니다. '
+            '상승·하락 기준은 종목의 평소 변동폭의 절반입니다.</div>' + bar)
+
+
+_ACC_KIND = {"ACC_CONFIRMED": "pos", "ACC_SUSPECT": "pos", "DIST_CONFIRMED": "neg", "DIST_SUSPECT": "neg", "NEUTRAL": "info"}
+
+
+def _accumulation_block(a: Dict[str, Any]) -> str:
+    """매집 추적 — 마감 30분 흐름과 가격의 괴리 + 다크풀(ATS) 비중 변화. 검증 중인 지표라 확률에는 넣지 않는다."""
+    ac = a.get("accumulation")
+    if not ac:
+        return ""
+    from . import evidence as EVD
+    st = EVD.status_of(a.get("evidence"), "close_acc")
+    st_ko = {"SUPPORTED": "실전 추적에서 확인됨", "CONTRADICTED": "실전 추적에서 반대로 나타남", "UNPROVEN": "실전 추적 중 · 아직 미확인"}.get(st or "", "실전 추적 중 · 표본 쌓는 중")
+    w = ac.get("window") or 60
+    top = 100 - ac["pct"]
+    rank = f"상위 {top:.0f}%" if ac["pct"] >= 50 else f"하위 {ac['pct']:.0f}%"
+    ats = (f"{ac['ats_share']:.1f}%" if ac.get("ats_share") is not None else "N/A")
+    ats_sub = (f"직전 13주 대비 {ac['ats_chg']:+.2f}%p · {e(ac.get('ats_week') or '')} 주 기준 (약 3주 지연)" if ac.get("ats_chg") is not None else "자료 없음")
+    tiles = "".join(f'<div class="tile"><div class="tl">{e(l)}</div><div class="tv">{v}</div><div class="ts">{sub}</div></div>' for l, v, sub in (
+        ("단계", pill(ac.get("stage_ko") or "", _ACC_KIND.get(ac.get("stage") or "", "info")), e(ac.get("quad") or "")),
+        ("마감 30분 흐름 순위", e(rank), f"비교 종목 {ac.get('universe_n')}개 · 가격·변동성으로 설명되지 않는 부분 (z {ac['z']:+.2f})"),
+        (f"마감 30분 수익률 {w}일 누적", f"{ac['lh60']:+.2f}%", f"같은 기간 전체 수익률 {ac['ret60']:+.2f}%"),
+        ("다크풀(ATS) 비중", e(ats), ats_sub)))
+    return ('<div class="eh2">매집 추적 · 검증 중인 지표 (시나리오 확률에는 반영하지 않음)</div>'
+            f'<div style="font-size:12px;color:{MUTED};margin:0 0 8px;">기관 주문이 몰리는 마감 30분의 흐름이 가격 움직임과 얼마나 어긋나는지, '
+            '그리고 장외 거래 중 다크풀 비중이 늘었는지를 봅니다. 과거 3년 백테스트에서 후보로 나온 지표이며 '
+            f'{e(st_ko)}입니다. 상위 20%이면 매집 의심, 다크풀 비중 증가가 겹치면 매집 확인으로 표시합니다.</div>'
+            f'<div class="tiles">{tiles}</div>')
+
+
 _EV_KIND = {"SUPPORTED": "pos", "UNPROVEN": "warn", "CONTRADICTED": "neg", "INSUFFICIENT": "info"}
 
 
@@ -355,7 +401,7 @@ def render(a: Dict[str, Any], md_text: str = "") -> str:
 <div class="exec" id="sum">
   <div class="eh">스마트머니 브리핑</div>
   <div class="hl">{e(a.get('headline'))}</div>
-  {prob_mini}
+  {prob_mini}{_calibrated_line(s, compact=True)}
   <div class="eh2">수급 주체별 동향 · 누가 무엇을 하고 있나</div>
   {_flow_board(C.flow_board(a))}
   <div class="eh2">레이어별 판단</div>
@@ -365,6 +411,7 @@ def render(a: Dict[str, Any], md_text: str = "") -> str:
   <div class="eh2">다음 확인 포인트</div>
   {_watch(C.watch_points(a))}
   {_valuation_block(a, T)}
+  {_accumulation_block(a)}
   {_evidence_block(a)}
 </div>"""
     tk = C.takeaways(a)
@@ -591,7 +638,8 @@ def render(a: Dict[str, Any], md_text: str = "") -> str:
 {regime_card}
 <div class="g2">
   <div class="card"><div class="ct">시나리오 확률</div><div class="ch sm"><canvas id="cProb"></canvas></div>
-  <div class="muted">원점수 {s['raw_score']:+.3f} · 레이어 간 분산 {s.get('dispersion', 0):.2f} · 거시 보정 {contrib.get('macro', 0) * 100:+.1f}%p · 패턴 보정 {contrib.get('patterns', 0) * 100:+.1f}%p · 시나리오별 상한 80%</div></div>
+  <div class="muted">원점수 {s['raw_score']:+.3f} · 레이어 간 분산 {s.get('dispersion', 0):.2f} · 거시 보정 {contrib.get('macro', 0) * 100:+.1f}%p · 패턴 보정 {contrib.get('patterns', 0) * 100:+.1f}%p · 시나리오별 상한 80%</div>
+  {_calibrated_line(s)}</div>
   <div class="card"><div class="ct">점수 기여도 분해</div><div class="ch sm"><canvas id="cContrib"></canvas></div></div>
 </div>
 <div class="card"><div class="ct">핵심 가격 레벨</div>{table(["레벨", "가격", "현재가 대비", "중요도"], lv_rows, lv_hl)}</div>"""

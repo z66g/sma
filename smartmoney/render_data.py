@@ -28,7 +28,8 @@ def render_json(a: Dict[str, Any]) -> str:
         "patterns": a["patterns"], "pattern_detail": a.get("pattern_detail"),
         "macro_env": a["macro"]["env"],
         "macro": {"score": a["macro"]["score"], "rows": [{k: _r(v) for k, v in r.items()} for r in a["macro"]["rows"]]},
-        "scenarios": {k: s[k] for k in ("A_bullish", "B_neutral", "C_bearish", "raw_score", "dispersion", "contributions")},
+        "scenarios": {**{k: s[k] for k in ("A_bullish", "B_neutral", "C_bearish", "raw_score", "dispersion", "contributions")},
+                      **({"calibrated": s["calibrated"]} if s.get("calibrated") else {})},
         "phase": {k: _r(v) for k, v in a["phase"].items()},
         "levels": [{k: _r(v) for k, v in lv.items()} for lv in a["levels"]],
         "l1": {**_pick(l1, ["scenario", "signal", "confidence", "score", "dp_pct", "dp_avg20", "dp_ratio", "dp_class",
@@ -58,6 +59,8 @@ def render_json(a: Dict[str, Any]) -> str:
         out["l3"]["pinning"] = l3["pinning"]
     if a.get("valuation"):
         out["valuation"] = a["valuation"]              # Valuation Desk 가 발행한 요약 수치 그대로 (세션 종가로 괴리율만 재산정)
+    if a.get("accumulation"):
+        out["accumulation"] = a["accumulation"]        # 매집 추적(마감 30분 흐름·ATS 비중) — 검증 중, 확률 미반영
     if a.get("evidence"):
         out["evidence"] = a["evidence"]                # 전망 요소의 과거 검증 결과 (tools/scorecard.py)
     return json.dumps(out, ensure_ascii=False, indent=1, default=str)
@@ -103,6 +106,19 @@ def _md_valuation(v: Optional[Dict[str, Any]]) -> List[str]:
     if v.get("implied_cagr_5y") is not None and v.get("base_cagr_5y") is not None:
         rows.append(f"| Market-implied 5y Revenue CAGR | {v['implied_cagr_5y'] * 100:.1f}% (기계적 가정 {v['base_cagr_5y'] * 100:.1f}%) |")
     return rows
+
+
+def _md_accumulation(ac: Optional[Dict[str, Any]]) -> List[str]:
+    if not ac:
+        return []
+    ats = (f"{ac['ats_share']:.1f}% (직전 13주 대비 {ac['ats_chg']:+.2f}%p, {ac.get('ats_week')} 주)" if ac.get("ats_share") is not None else "N/A")
+    return ["---", "", "## 매집 추적 (검증 중인 지표 — 시나리오 확률에는 반영하지 않음)", "",
+            "| 항목 | 값 |", "|---|---|",
+            f"| 단계 | {ac.get('stage_ko')} ({ac.get('quad')}) |",
+            f"| 마감 30분 흐름 순위 | 상위 {100 - ac['pct']:.0f}% (비교 종목 {ac.get('universe_n')}개, z {ac['z']:+.2f}) |",
+            f"| 마감 30분 수익률 {ac.get('window')}일 누적 | {ac['lh60']:+.2f}% |",
+            f"| {ac.get('window')}일 수익률 | {ac['ret60']:+.2f}% |",
+            f"| 다크풀(ATS) 비중 | {ats} |", ""]
 
 
 def _md_evidence(ev: Optional[Dict[str, Any]]) -> List[str]:
@@ -185,9 +201,11 @@ def render_markdown(a: Dict[str, Any]) -> str:
         f"| Expected Move (wk) | ±{_d(l3.get('expected_move'))} |",
         f"| Scenario [A] Bullish | {s['A_bullish']}% |", f"| Scenario [B] Neutral | {s['B_neutral']}% |",
         f"| Scenario [C] Bearish | {s['C_bearish']}% |",
+        *([f"| 보정 확률 (과거 같은 판정의 실제 {s['calibrated']['horizon_days']}일 결과, 표본 {s['calibrated']['n']}건) | 상승 {s['calibrated']['A']:.0f}% · 횡보 {s['calibrated']['B']:.0f}% · 하락 {s['calibrated']['C']:.0f}% |"] if s.get("calibrated") else []),
         f"| Raw Score · Macro | {s['raw_score']:+.3f} · {s.get('macro')} |",
         f"| Patterns | {', '.join(C.KO_PAT.get(p, p) for p in a['patterns']) or 'none'} |",
         *_md_valuation(a.get("valuation")), "",
+        *_md_accumulation(a.get("accumulation")),
         *_md_evidence(a.get("evidence")),
         "---", "", "## Architect Phase Structure",
         *_md_phase(a), "",

@@ -17,6 +17,7 @@ from . import quality as Q
 from . import sources as S
 from . import valuation_desk as VD
 from . import evidence as EVD
+from . import closeflow as CF
 from .net import log
 
 INDEX_ROOTS = {"SPX": {"SPX", "SPXW"}, "NDX": {"NDX", "NDXP"}, "RUT": {"RUT", "RUTW"}, "VIX": {"VIX", "VIXW"}}
@@ -196,6 +197,8 @@ class SmartMoneyAnalyzer:
             else {"patterns": [p for p in (["OPTION_PINNING"] if l3.get("scenario") == "PINNING" else [])], "detail": {}}
         layers = {"L1": l1, "L2": l2, "L3": l3, "L4": l4} if not self.is_index else {"L3": l3, "L4": l4}
         scen = A.scenario_probabilities(layers, macro, pat["patterns"])
+        if not self.is_index:
+            scen["calibrated"] = EVD.calibrated(scen)          # 과거 같은 판정의 실제 결과 빈도 (없으면 None)
         events = EV.upcoming(d, calx.get("earnings_date"), calx.get("ex_div"))
         history = H.load_report_history(self.display_ticker, before=d)
         regime = None
@@ -225,6 +228,7 @@ class SmartMoneyAnalyzer:
             "events": events, "news": data.get("news") or [], "filings": (data.get("sec") or {}).get("filings") or [],
             "quality": quality, "history": history, "ohlcv": ohlcv[-160:], "valuation": valuation,
             "evidence": None if self.is_index else EVD.load(),
+            "accumulation": None if self.is_index else CF.for_ticker(self.display_ticker, self.date_str),
             "calendar": {k: (v.isoformat() if isinstance(v, date) else v) for k, v in calx.items()},
         }
 

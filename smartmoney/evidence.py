@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 PATH = Path(__file__).resolve().parent.parent / "state" / "scorecard.json"
-SHOW = ["scenario", "phase", "l1", "l2", "l3", "l4", "max_pain", "gamma", "levels", "final_absorption", "gamma_squeeze"]
+SHOW = ["scenario", "phase", "l1", "l2", "l3", "l4", "max_pain", "gamma", "levels", "final_absorption", "gamma_squeeze", "close_acc"]
 URL = "../scorecard.html"          # reports/{날짜}/리포트.html 기준
 
 
@@ -34,6 +34,20 @@ def load() -> Optional[Dict[str, Any]]:
                 "n_reports": card.get("n_reports"), "min_days": card.get("min_days"), "items": items}
     except (OSError, ValueError, KeyError, TypeError):
         return None
+
+
+def calibrated(scen: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """보정 확률: 같은 (강세 − 약세 확률) 구간이던 과거 리포트의 실제 상승·횡보·하락 빈도."""
+    try:
+        cal = json.loads(PATH.read_text(encoding="utf-8")).get("calibration")
+        spread = float(scen["A_bullish"]) - float(scen["C_bearish"])
+        for b in cal["buckets"]:
+            if spread <= b["hi"] or b["hi"] >= 100:
+                return {"A": b["A"], "B": b["B"], "C": b["C"], "n": b["n"], "base": cal["base"], "horizon_days": cal["horizon_days"],
+                        "basis": cal["basis"], "bucket": [b["lo"], b["hi"]]}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
 
 
 def summary_line(ev: Optional[Dict[str, Any]]) -> str:

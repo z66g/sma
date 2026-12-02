@@ -104,6 +104,8 @@ jobs:
           python3 tools/session_files.py preserve-legacy "${DATE}"
 
           # 신뢰도 점검: 과거 리포트의 전망을 이후 실제 주가와 대조 → state/scorecard.json (오늘 리포트의 '검증 현황'에 실림)
+          # 매집 추적 지표(마감 30분 흐름 · ATS 비중): state/closeflow/${DATE}.json → 오늘 리포트의 '매집 추적' 블록 + 실전 기록
+          timeout 600 python3 tools/closeflow.py --date "${DATE}" || echo "::warning::closeflow failed — 리포트는 매집 추적 없이 생성"
           timeout 300 python3 tools/scorecard.py || echo "::warning::scorecard failed — 리포트는 직전 점검 결과로 생성"
 
           OK=""; SKIPPED=""; FAILED=""
