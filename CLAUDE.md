@@ -1822,6 +1822,24 @@ support/resistance, patterns) are checked against what prices actually did after
 - The daily workflow writes state/closeflow/{session}.json before the analysis; that file is the live record the
   scorecard evaluates (claim `close_acc`, top vs bottom 20%, 20 trading days). No back-filled values count as live.
 - Report JSON key `accumulation`, briefing block "매집 추적" — never part of scenario probabilities until SUPPORTED.
+- Two tracked flags (definitions frozen from the backtests, scored live as claims `caution` / `turn`):
+    CAUTION ("주의")            60-day return in the bottom half AND standardized closing flow (closing-bar return / its
+                                120-day std, summed over 60 sessions) in the bottom 20%. Backtest: -2.55%p over 20 days (t -2.7).
+    TURN ("반전 확인 후보")     within 20 sessions of a >=20% drawdown from the 60-day high, first close above the prior
+                                20-day high in 10 sessions, AND closing-flow residual in the top 20%. Backtest: +9.4%p over
+                                40 days (150 events) but only 28% kept rising. A confirmation after the turn, not a forecast.
+- Turning points: three studies (price-based score, closing flow, 863M trade prints — research/turning_points_2026_12/)
+  found no signal that moves BEFORE swing lows or highs. Do not present any flow measure as predicting an inflection.
+```
+
+### 15.3 Wording: measurements, not actors
+
+```
+- The size buckets (>= 10,000 shares or $200k = "기관 규모(대량) 체결", < 100 shares or $5k = "소액 체결") describe trade
+  size, not who traded. Commentary states what was measured ("대량 체결은 N주 순매수였다") and never asserts actor or
+  intent ("기관이 매집한다 / 흡수한다 / 물량을 넘긴다").
+- L1 scenario labels on screen: "매수 우위" / "매도 우위" (codes ACCUMULATION / DISTRIBUTION are unchanged).
+- The weekly narrative prompt carries the same rule.
 ```
 
 ### 15.2 Pattern definitions tightened (2026-12)

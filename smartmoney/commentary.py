@@ -82,7 +82,7 @@ def ab(x: Optional[float], d: int = 1) -> str:
 
 # ─── 용어 사전 (내부 코드 → 화면 표기) ─────────────────────────────────────────
 KO_SCEN = {
-    "ACCUMULATION": "매집", "DISTRIBUTION": "분산", "NEUTRAL": "중립", "AMBIGUOUS": "혼조",
+    "ACCUMULATION": "매수 우위", "DISTRIBUTION": "매도 우위", "NEUTRAL": "중립", "AMBIGUOUS": "혼조",
     "SHORT_SQUEEZE_RISK": "숏스퀴즈 위험", "DIRECTIONAL_SHORT": "방향성 공매도", "MM_HEDGE": "마켓메이커 헤지",
     "SYNTHETIC_HEDGE": "헤지성 공매도", "SHORT_COVERING": "숏커버링",
     "PINNING": "가격 고정(핀닝)", "GAMMA_SQUEEZE": "감마 스퀴즈", "VOLATILITY_EXPANSION": "변동성 확대", "HEDGING": "헤지 수요",
@@ -97,7 +97,7 @@ KO_PAT = {"THETA_BURN": "세타 소멸형 횡보", "THETA_BURN_BREAKOUT": "횡�
 KO_ENV = {"FAVORABLE": "우호", "NEUTRAL": "중립", "RESTRICTED": "제한"}
 KO_DIV = {"BEARISH_DIVERGENCE": "약세 다이버전스", "BULLISH_DIVERGENCE": "강세 다이버전스",
           "CONVERGENCE": "가격·수급 동행", "NEUTRAL": "방향 없음"}
-KO_IAR = {"INSTITUTIONAL_LEAD": "기관 주도", "MIXED": "혼조", "RETAIL_PRO_LEAD": "리테일·프로 주도"}
+KO_IAR = {"INSTITUTIONAL_LEAD": "대량 체결 주도", "MIXED": "혼조", "RETAIL_PRO_LEAD": "소액·중간 체결 주도"}
 KO_SLOPE = {"RISING": "상승", "FALLING": "하락", "FLAT": "횡보"}
 KO_HTB = {"ETB": "대차 쉬움", "MODERATE": "보통", "HTB": "대차 어려움", "EXTREME": "대차 매우 어려움", "CRITICAL": "대차 극히 어려움"}
 KO_TERM = {"BACKWARDATION": "역전(단기 IV > 차월)", "CONTANGO": "정상(차월 IV > 단기)", "FLAT": "평탄"}
@@ -166,7 +166,7 @@ def l1_text(l1: Dict, l2: Dict, l3: Dict) -> Tuple[List[str], str]:
     out = []
     dp, avg, ratio = l1.get("dp_pct"), l1.get("dp_avg20"), l1.get("dp_ratio")
     if dp is not None:
-        lvl = ("기관 거래가 매우 많은 수준(50% 초과)" if dp > 50 else "평소보다 높은 수준(40~50%)" if dp > 40 else
+        lvl = ("장외 거래가 매우 많은 수준(50% 초과)" if dp > 50 else "평소보다 높은 수준(40~50%)" if dp > 40 else
                "일반적인 수준(30~40%)" if dp > 30 else "낮은 수준(30% 미만)")
         rel = ("장외 거래 비중이 늘었습니다" if (ratio or 1) > 1.1 else "장외 거래 비중이 줄었습니다" if (ratio or 1) < 0.9
                else "평소와 비슷합니다")
@@ -205,17 +205,17 @@ def l1_text(l1: Dict, l2: Dict, l3: Dict) -> Tuple[List[str], str]:
     fl = l1.get("flow")
     if fl:
         iar = fl.get("iar")
-        cls = {"INSTITUTIONAL_LEAD": "기관이 흐름을 주도하고 있습니다.",
-               "MIXED": "기관의 방향성은 뚜렷하지 않습니다.",
-               "RETAIL_PRO_LEAD": "리테일·프로 거래가 주도하고 있어 신호의 신뢰도는 낮습니다."}.get(fl.get("iar_class"), "")
-        out.append(f"체결 주체별로 나누면 최근 {len(fl['days'])}세션 동안 기관 <b>{ssh(fl['delta_inst'])}</b>, 프로 "
+        cls = {"INSTITUTIONAL_LEAD": "대량 체결의 순방향이 나머지 체결보다 큽니다.",
+               "MIXED": "대량 체결의 방향성은 뚜렷하지 않습니다.",
+               "RETAIL_PRO_LEAD": "소액·중간 크기 체결이 흐름을 주도하고 있습니다."}.get(fl.get("iar_class"), "")
+        out.append(f"체결 크기별로 나누면 최근 {len(fl['days'])}세션 동안 기관 규모(대량) <b>{ssh(fl['delta_inst'])}</b>, 프로 "
                    f"{ssh(fl['delta_pro'])}, 리테일 {ssh(fl['delta_retail'])}주로 합계 {ssh(fl['delta_total'])}주입니다. "
                    f"기관 흡수율(IAR)은 <b>{n(iar)}</b>입니다. {cls}")
         dv, dd = fl.get("dp_vwap"), fl.get("dp_vwap_dist_pct")
         if dv:
             out.append(f"다크풀 체결만 따로 계산한 VWAP은 {usd(dv)}이며, 종가보다 <b>{ab(dd, 2)} {'높습니다' if (dd or 0) >= 0 else '낮습니다'}</b>. "
-                       + ("기관이 종가보다 비싼 가격에도 장외에서 사들였다는 뜻으로 상승 요인입니다." if (dd or 0) > 0.5 else
-                          "기관이 종가보다 싼 가격에 장외에서 처분했다는 뜻으로 하락 요인입니다." if (dd or 0) < -0.5 else
+                       + ("장외 체결이 종가보다 높은 가격대에 몰려 있었습니다." if (dd or 0) > 0.5 else
+                          "장외 체결이 종가보다 낮은 가격대에 몰려 있었습니다." if (dd or 0) < -0.5 else
                           "종가와 거의 같아 장외 체결 가격에서는 방향성이 보이지 않습니다."))
         sh_ = [x for x in fl.get("sessions") or [] if x.get("flag")]
         if sh_:
@@ -273,12 +273,12 @@ def l2_text(l2: Dict, l1: Dict, l3: Dict) -> Tuple[List[str], str]:
                    "공매도 포지션이 미리 쌓이고 있을 수 있어, 기술적 반등 신호만 보고 진입하면 가격이 오래 묶일 위험이 있습니다.")
     l1s = l1.get("signal")
     if case == "CASE_2_DIRECTIONAL_SHORT" and l1s == "BULLISH":
-        xv = "L1은 매집, L2는 방향성 공매도로, 매수 측과 공매도 측이 맞서고 있는 상충 신호입니다."
+        xv = "L1은 매수 우위, L2는 방향성 공매도로, 매수 측과 공매도 측이 맞서고 있는 상충 신호입니다."
     elif case == "CASE_1_MM_DELTA_HEDGE":
         why = "대차 비용 변화 없이" if l2.get("ctb_delta_pct") is not None else "옵션 거래량 증가와 함께"
         xv = f"공매도 증가는 {why} 나타난 옵션 헤지 성격이므로 약세 신호로 보지 않고, L3 옵션 포지션을 우선합니다."
     elif case == "CASE_3_SYNTHETIC_HEDGE":
-        xv = "기관 순매수와 함께 나타난 공매도로, 보유 물량을 헤지하는 성격이 강해 순수한 약세 신호로 보지 않습니다."
+        xv = "대량 체결 순매수와 함께 나타난 공매도로, 보유 물량 헤지일 수 있어 순수한 약세 신호로 보지 않습니다."
     else:
         xv = (f"L1({ko(l1.get('scenario'))})과 L2({ko(l2.get('scenario'))})는 "
               + ("같은 방향을 가리킵니다." if l1s == l2.get("signal") and l1s != "NEUTRAL"
@@ -350,9 +350,9 @@ def l3_text(l3: Dict, l1: Dict, l4: Dict, price: float) -> Tuple[List[str], str]
     if l1s == l3.get("signal") and l1s != "NEUTRAL":
         xv = f"옵션 구조가 L1의 {q(ko(l1.get('scenario')))} 신호와 같은 방향을 가리켜, 다크풀과 옵션이 일치합니다."
     elif flip and price > flip and l1s == "BEARISH":
-        xv = "L1은 분산 신호지만 양감마 구간이 하락을 완충하고 있어, 플립을 하향 이탈하기 전까지는 하락 속도가 제한될 수 있습니다."
+        xv = "L1은 매도 우위지만 양감마 구간이 하락을 완충하고 있어, 플립을 하향 이탈하기 전까지는 하락 속도가 제한될 수 있습니다."
     elif flip and price < flip and l1s == "BULLISH":
-        xv = "L1 매집 신호와 음감마 구간이 함께 나타납니다. 플립을 회복하면 변동성이 줄면서 상승이 안정될 수 있습니다."
+        xv = "L1 매수 우위와 음감마 구간이 함께 나타납니다. 플립을 회복하면 변동성이 줄면서 상승이 안정될 수 있습니다."
     else:
         xv = (f"L1은 {q(ko(l1.get('scenario')))}, L3는 {q(ko(l3.get('scenario')))}입니다. 옵션 구조는 주로 가격이 움직일 범위를 "
               "알려 줄 뿐, 그 자체로 방향을 정하는 힘은 크지 않습니다.")
@@ -385,9 +385,9 @@ def l4_text(l4: Dict, l1: Dict, l3: Dict) -> Tuple[List[str], str]:
            + (" <b>현재가가 최근 1년 스윙 저점을 모두 밑돌고 있어</b> 차트상 뚜렷한 지지가 없는 구간입니다. "
               "이동평균, 거래량 밀집대, 52주 저점을 지지선으로 대신 사용했습니다." if l4.get("below_all_swing_lows") else "")]
     if l1.get("signal") == "BULLISH" and l4.get("signal") == "BEARISH":
-        xv = "차트는 약세지만 다크풀에서는 매집이 보입니다. 차트가 수급 변화를 늦게 반영하는 축적 국면일 수 있습니다."
+        xv = "차트는 약세지만 체결은 매수 우위입니다. 두 신호가 엇갈리는 구간으로, 어느 쪽이 맞는지는 이후 가격이 확인해 줍니다."
     elif l1.get("signal") == "BEARISH" and l4.get("signal") == "BULLISH":
-        xv = "차트는 강세지만 다크풀에서는 분산이 보입니다. 상승 중에 물량이 나오고 있어 추세의 신뢰도를 낮춰 봅니다."
+        xv = "차트는 강세지만 체결은 매도 우위입니다. 두 신호가 엇갈려 추세의 신뢰도를 낮춰 봅니다."
     else:
         xv = (f"차트({ko(l4.get('scenario'))})는 L1({ko(l1.get('scenario'))}), L3({ko(l3.get('scenario'))})와 "
               + ("같은 방향입니다." if l4.get("signal") == l1.get("signal")
@@ -463,8 +463,8 @@ def paradoxes(a: Dict) -> List[str]:
     inst, ret_ = l1.get("delta_inst"), l1.get("delta_retail")
     adv = l1.get("avg_vol20") or 0
     if inst is not None and ret_ is not None and adv and inst * ret_ < 0 and abs(inst) / adv >= 0.03 and abs(ret_) / adv >= 0.01:
-        out.append("기관 매수 · 리테일 매도 — 개인이 내놓는 물량을 기관이 받아 가는 손바뀜입니다" if inst > 0 else
-                   "기관 매도 · 리테일 매수 — 기관이 개인에게 물량을 넘기는 손바뀜입니다")
+        out.append("대량 체결은 순매수, 소액 체결은 순매도 — 체결 크기에 따라 방향이 엇갈립니다" if inst > 0 else
+                   "대량 체결은 순매도, 소액 체결은 순매수 — 체결 크기에 따라 방향이 엇갈립니다")
     if l1.get("divergence") == "BEARISH_DIVERGENCE":
         out.append("가격은 오르는데 순체결은 매도 우위 — 상승 과정에서 매도 물량이 꾸준히 나오고 있습니다")
     if l1.get("divergence") == "BULLISH_DIVERGENCE":
@@ -482,9 +482,9 @@ def paradoxes(a: Dict) -> List[str]:
     if l3.get("flip_zone") and p < l3["flip_zone"]:
         out.append("음감마 구간 진입 — 딜러 헤지가 가격 움직임을 키우기 쉬운 구간입니다")
     if (l3.get("pc_oi") or 0) > 1.2 and l1.get("signal") == "BULLISH":
-        out.append("풋 OI가 많은 가운데 다크풀 매집 — 현물을 사 모으면서 하락에 대비한 보험도 함께 사는 모습입니다")
+        out.append("풋 OI가 많은 가운데 체결은 매수 우위 — 현물 매수와 하락 대비가 함께 나타납니다")
     if l4.get("signal") == "BULLISH" and l1.get("signal") == "BEARISH":
-        out.append("차트는 강세인데 체결은 분산 — 추세를 따라 들어온 매수가 기존 보유 물량을 받아내고 있습니다")
+        out.append("차트는 강세인데 체결은 매도 우위 — 가격과 체결 방향이 엇갈립니다")
     return out
 
 
@@ -549,7 +549,7 @@ def conclusions(a: Dict) -> List[str]:
         first = f"{T} 분석에서는 레이어 사이에 뚜렷하게 엇갈리는 신호가 없습니다. "
     p1 = (first
           + (f"이와 함께 {q(_split(px[1])[0])} 신호도 보입니다. " if len(px) > 1 else "")
-          + f"4개 레이어의 가중 점수는 {s['raw_score']:+.3f}(분산 {s.get('dispersion', 0):.2f})이며, 시나리오 확률은 상승 {s['A_bullish']}%, "
+          + f"4개 레이어의 가중 점수는 {s['raw_score']:+.3f}(레이어 간 편차 {s.get('dispersion', 0):.2f})이며, 시나리오 확률은 상승 {s['A_bullish']}%, "
           f"중립 {s['B_neutral']}%, 하락 {s['C_bearish']}%입니다. 점수에 가장 큰 영향을 준 것은 {LAYER_KO[lead]}"
           f"({contrib.get(lead, 0):+.3f})이고, 거시 유동성은 {q(KO_ENV.get(s.get('macro'), s.get('macro') or 'N/A'))} 환경으로 확률을 "
           f"{contrib.get('macro', 0) * 100:+.1f}%p 조정했습니다. 종합하면 대형 자금은 <u>{intent} 단계</u>에 있는 것으로 보입니다.")
@@ -645,16 +645,16 @@ def one_liner(a: Dict) -> str:
     st = (v / adv) if (v is not None and adv) else 0
     up, dn = (r5 or 0) > 2, (r5 or 0) < -2
     if v is None or abs(st) < 0.03:
-        stem, side = f"{'기관' if inst is not None else '순체결'} 수급은 뚜렷한 방향이 없", 0
+        stem, side = f"{'대량 체결' if inst is not None else '순체결'}은 뚜렷한 방향이 없", 0
     elif inst is not None:
         x = sh(abs(v))
         side = 1 if v > 0 else -1
-        stem = (f"주가가 5일간 {rs} 밀리는 동안 기관은 {x}주를 사들였" if side > 0 and dn else
-                f"기관이 5일간 {x}주를 사들이며 {rs} 상승을 이끌었" if side > 0 and up else
-                f"기관이 5일간 {x}주를 조용히 사들였" if side > 0 else
-                f"주가가 5일간 {rs} 오르는 동안 기관은 {x}주를 팔았" if up else
-                f"기관이 5일간 {x}주를 팔며 {rs} 하락을 주도했" if dn else
-                f"기관이 5일간 {x}주를 덜어냈")
+        stem = (f"주가가 5일간 {rs} 밀리는 동안 대량 체결은 {x}주 순매수였" if side > 0 and dn else
+                f"5일간 대량 체결 {x}주 순매수와 함께 {rs} 올랐" if side > 0 and up else
+                f"5일간 대량 체결은 {x}주 순매수였" if side > 0 else
+                f"주가가 5일간 {rs} 오르는 동안 대량 체결은 {x}주 순매도였" if up else
+                f"5일간 대량 체결 {x}주 순매도와 함께 {rs} 내렸" if dn else
+                f"5일간 대량 체결은 {x}주 순매도였")
     else:
         x = sh(abs(v))
         side = 1 if v > 0 else -1
@@ -705,7 +705,7 @@ def flow_board(a: Dict) -> List[Dict[str, Any]]:
             opp = inst is not None and inst * ret_ < 0 and abs(inst) > abs(ret_) * 0.5
             act = ("뚜렷한 방향 없음" if abs(str_) < 0.01 else "순매수" if ret_ > 0 else "순매도")
             if opp and abs(str_) >= 0.01:
-                act += " (기관과 반대 → 손바뀜)"
+                act += " (대량 체결과 반대 방향)"
             bj = (fl or {}).get("bjzz_imbalance")
             add("리테일 (소량 체결)", act, f"5일 {ssh(ret_)}주 · 프로 {ssh(pro)}주" + (f" · 서브페니 불균형 {bj:+.2f}" if bj is not None else ""),
                 "참고", "muted", None)
@@ -826,7 +826,7 @@ def short_parts(a: Dict) -> Tuple[str, str, str]:
         v = inst if inst is not None else l1.get("delta_total")
         adv = l1.get("avg_vol20") or 0
         st = (v / adv) if (v is not None and adv) else 0
-        lbl = "기관" if inst is not None else "순체결"
+        lbl = "대량 체결" if inst is not None else "순체결"
         who = f"{lbl} 관망" if v is None or abs(st) < 0.03 else f"{lbl} {ssh(v)} {'매수' if v > 0 else '매도'}"
     flip, reg = l3.get("flip_zone"), l3.get("gamma_regime")
     neg = (flip and p < flip) or (not flip and reg == "NEGATIVE")

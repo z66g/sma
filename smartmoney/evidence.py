@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 PATH = Path(__file__).resolve().parent.parent / "state" / "scorecard.json"
-SHOW = ["scenario", "phase", "l1", "l2", "l3", "l4", "max_pain", "gamma", "levels", "final_absorption", "gamma_squeeze", "close_acc"]
+SHOW = ["scenario", "phase", "l1", "l2", "l3", "l4", "max_pain", "gamma", "levels", "final_absorption", "gamma_squeeze", "close_acc", "caution", "turn"]
 URL = "../scorecard.html"          # reports/{날짜}/리포트.html 기준
 
 

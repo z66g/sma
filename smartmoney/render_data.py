@@ -115,6 +115,7 @@ def _md_accumulation(ac: Optional[Dict[str, Any]]) -> List[str]:
     return ["---", "", "## 매집 추적 (검증 중인 지표 — 시나리오 확률에는 반영하지 않음)", "",
             "| 항목 | 값 |", "|---|---|",
             f"| 단계 | {ac.get('stage_ko')} ({ac.get('quad')}) |",
+            *([f"| 추적 신호 | {ac['flag_ko']} |"] if ac.get("flag_ko") else []),
             f"| 마감 30분 흐름 순위 | 상위 {100 - ac['pct']:.0f}% (비교 종목 {ac.get('universe_n')}개, z {ac['z']:+.2f}) |",
             f"| 마감 30분 수익률 {ac.get('window')}일 누적 | {ac['lh60']:+.2f}% |",
             f"| {ac.get('window')}일 수익률 | {ac['ret60']:+.2f}% |",

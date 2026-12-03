@@ -334,11 +334,21 @@ def _accumulation_block(a: Dict[str, Any]) -> str:
         ("마감 30분 흐름 순위", e(rank), f"비교 종목 {ac.get('universe_n')}개 · 가격·변동성으로 설명되지 않는 부분 (z {ac['z']:+.2f})"),
         (f"마감 30분 수익률 {w}일 누적", f"{ac['lh60']:+.2f}%", f"같은 기간 전체 수익률 {ac['ret60']:+.2f}%"),
         ("다크풀(ATS) 비중", e(ats), ats_sub)))
+    flag_html = ""
+    if ac.get("flag") == "CAUTION":
+        flag_html = alert("가격과 마감 흐름이 함께 약합니다 (60일 수익률이 비교 종목의 하위 절반, 마감 30분 흐름이 하위 20%). "
+                          "과거 3년 자료에서 이 조건의 종목은 이후 20거래일 동안 다른 종목보다 평균 2.5%p 부진했습니다. "
+                          "바닥 신호가 아니라 '아직 아니다' 쪽의 표시이며, 실전 기록으로 검증하는 중입니다.", "neg", "주의")
+    elif ac.get("flag") == "TURN":
+        flag_html = alert("60일 고점 대비 −20% 이상 빠진 뒤 20일 신고가를 처음 넘었고, 마감 30분 흐름이 상위 20%입니다. "
+                          "과거 3년 자료의 같은 조건 150건은 40거래일 뒤 다른 종목보다 평균 9.4%p 높았지만, 반등이 이어진 것은 28%였고 "
+                          "그사이 평균 −14.5%의 되밀림이 있었습니다. 변곡을 미리 맞춘 것이 아니라 반전이 시작된 뒤의 확인 표시이며, 실전 기록으로 검증하는 중입니다.",
+                          "pos", "반전 확인 후보")
     return ('<div class="eh2">매집 추적 · 검증 중인 지표 (시나리오 확률에는 반영하지 않음)</div>'
             f'<div style="font-size:12px;color:{MUTED};margin:0 0 8px;">기관 주문이 몰리는 마감 30분의 흐름이 가격 움직임과 얼마나 어긋나는지, '
             '그리고 장외 거래 중 다크풀 비중이 늘었는지를 봅니다. 과거 3년 백테스트에서 후보로 나온 지표이며 '
             f'{e(st_ko)}입니다. 상위 20%이면 매집 의심, 다크풀 비중 증가가 겹치면 매집 확인으로 표시합니다.</div>'
-            f'<div class="tiles">{tiles}</div>')
+            f'<div class="tiles">{tiles}</div>{flag_html}')
 
 
 _EV_KIND = {"SUPPORTED": "pos", "UNPROVEN": "warn", "CONTRADICTED": "neg", "INSUFFICIENT": "info"}
@@ -513,7 +523,7 @@ def render(a: Dict[str, Any], md_text: str = "") -> str:
 </div>
 <div class="g2">
   <div class="card"><div class="ct">OBV 4-Way 분해 (5거래일 변화량)</div><div class="ch sm"><canvas id="cObv4"></canvas></div>
-  <div class="muted">{"체결 규모로 분류: 기관 10,000주 또는 $20만 이상 · 리테일 100주 또는 $5천 미만 · 프로는 그 사이. 전체 = 세 주체의 합(계산값). 다크풀 VWAP " + _num(l1.get('dp_vwap'), 2, '$') + " (" + C.pc(l1.get('dp_vwap_dist_pct'), 2) + ")" if l1.get('flow') else "기관·프로·리테일 분해는 체결 단위 데이터가 있어야 해서 표시하지 않았습니다."}</div></div>
+  <div class="muted">{"체결 규모로 분류: 기관 10,000주 또는 $20만 이상 · 리테일 100주 또는 $5천 미만 · 프로는 그 사이. 체결 크기에 따른 구분일 뿐 실제 거래 주체를 뜻하지 않습니다 (기관도 주문을 잘게 나눠 냅니다 — 1년치 체결 검증에서 이 구분의 순방향은 이후 변곡과 관계가 확인되지 않았습니다). 전체 = 세 주체의 합(계산값). 다크풀 VWAP " + _num(l1.get('dp_vwap'), 2, '$') + " (" + C.pc(l1.get('dp_vwap_dist_pct'), 2) + ")" if l1.get('flow') else "기관·프로·리테일 분해는 체결 단위 데이터가 있어야 해서 표시하지 않았습니다."}</div></div>
   <div class="card"><div class="ct">체결 주체 구성 (FINRA 주간 실측)</div><div class="ch sm"><canvas id="cCoh"></canvas></div>
   <div class="muted">ATS: 다크풀(주로 기관 대량 주문) · 홀세일러: 증권사가 넘긴 리테일 주문을 자체 처리 · 거래소: 공개 시장(프로·초단타).</div></div>
 </div>

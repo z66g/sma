@@ -101,7 +101,7 @@ def load_closeflow() -> pd.DataFrame:
             continue
         for sym, v in (p.get("symbols") or {}).items():
             if v.get("grp") != "etf" and v.get("pct") is not None:
-                rows.append({"ticker": sym, "session": pd.Timestamp(p["session"]), "pct": float(v["pct"])})
+                rows.append({"ticker": sym, "session": pd.Timestamp(p["session"]), "pct": float(v["pct"]), "flag": v.get("flag") or ""})
     return pd.DataFrame(rows)
 
 
@@ -342,6 +342,31 @@ def evaluate(D: pd.DataFrame, P: Dict[str, pd.DataFrame], CFD: Optional[pd.DataF
                        f"기록 {F.session.nunique()}일째 — 20거래일 뒤 결과가 쌓이면 판정")
         claims.append({"id": "close_acc", "label": "마감 수급 괴리 (매집 추적)", "what": "마감 30분 흐름 상위 20% 종목이 하위 20%보다 이후 20거래일 수익이 좋았는가 (실전 기록만)",
                        "unit": "%p", "all": r, "v3": r})
+
+        # 9. 주의 종목: 같은 날 다른 종목 평균 대비 20거래일 (음수가 전망과 같은 방향)
+        allm = F.groupby("session").x20.mean()
+        hasflag = F[F.session >= F[F.flag != ""].session.min()] if (F.flag != "").any() else F.iloc[0:0]
+        cg = hasflag[hasflag.flag == "CAUTION"].groupby("session").x20.mean()
+        rc = stat((cg - allm.reindex(cg.index)).dropna(), 20, int(hasflag[hasflag.flag == "CAUTION"].x20.notna().sum()), good_sign=-1)
+        rc["detail"] = (f"주의 종목의 같은 날 다른 종목 평균 대비 20일 수익" if rc["days"] else
+                        f"기록 {hasflag.session.nunique()}일째 — 20거래일 뒤 결과가 쌓이면 판정")
+        claims.append({"id": "caution", "label": "주의 종목 (가격·마감 흐름 동반 약세)", "what": "주의로 표시된 종목이 같은 날 다른 종목보다 이후 20거래일 부진했는가 (실전 기록만, 음수가 전망 방향)",
+                       "unit": "%p", "all": rc, "v3": rc})
+
+        # 10. 반전 확인 후보: 같은 날 다른 종목 평균 대비 40거래일
+        def f40(t, i):
+            if i + 40 >= len(idx):
+                return np.nan
+            o = O[t].iloc[i + 1]
+            return C[t].iloc[i + 40] / o - 1 if o and o > 0 else np.nan
+        F["r40"] = [f40(t, i) for t, i in zip(F.ticker, F.i)]
+        all40 = F.groupby("session").r40.mean()
+        tg = F[F.flag == "TURN"].groupby("session").r40.mean()
+        rt = stat((tg - all40.reindex(tg.index)).dropna(), 40, int(F[F.flag == "TURN"].r40.notna().sum()))
+        rt["detail"] = (f"반전 확인 후보의 같은 날 다른 종목 평균 대비 40일 수익" if rt["days"] else
+                        f"발생 {int((F.flag == 'TURN').sum())}건 — 40거래일 뒤 결과가 쌓이면 판정 (드물게 발생)")
+        claims.append({"id": "turn", "label": "반전 확인 후보", "what": "낙폭 뒤 20일 신고가 돌파 + 마감 흐름 상위 20% 종목이 같은 날 다른 종목보다 이후 40거래일 수익이 좋았는가 (실전 기록만)",
+                       "unit": "%p", "all": rt, "v3": rt})
 
     for c in claims:
         use = "v3" if c["v3"]["status"] != "INSUFFICIENT" else "all"

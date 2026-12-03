@@ -24,7 +24,10 @@ STATE = ROOT / "state" / "closeflow"
 WINDOW = 60            # 누적 기간(거래일)
 MIN_OBS = 48           # 그중 최소 관측 일수
 ATS_URL = "https://api.finra.org/data/group/otcMarket/name/weeklySummary"
-METHOD = "v1"
+METHOD = "v2"
+STD_WINDOW = 120       # 마감 30분 수익률을 표준화하는 기간 (주의 종목 판정용)
+
+FLAG_KO = {"CAUTION": "주의", "TURN": "반전 확인 후보"}
 
 STAGE_KO = {"ACC_CONFIRMED": "매집 확인", "ACC_SUSPECT": "매집 의심", "DIST_CONFIRMED": "분산 확인",
             "DIST_SUSPECT": "분산 의심", "NEUTRAL": "중립"}
@@ -67,7 +70,7 @@ def _hourly(symbols: List[str]):
         df = None
         for attempt in range(3):
             try:
-                df = yf.download(ch, period="6mo", interval="60m", auto_adjust=False, group_by="ticker",
+                df = yf.download(ch, period="1y", interval="60m", auto_adjust=False, group_by="ticker",
                                  progress=False, threads=False, prepost=False)
                 break
             except Exception as e:  # noqa: BLE001
@@ -122,6 +125,14 @@ def compute(session: date, uni: Optional[Dict[str, Dict[str, Any]]] = None) -> D
     ret60 = close / close.shift(WINDOW) - 1
     vol60 = r1.rolling(WINDOW, min_periods=MIN_OBS).std()
     d = pd.Timestamp(session)
+    # 주의 종목 판정용: 마감 30분 수익률을 그 종목의 120일 표준편차로 나눈 뒤 60일 누적 (research/divergence_2026_12/bt5.py 의 s60z)
+    lhz = (lh / lh.rolling(STD_WINDOW, min_periods=60).std()).rolling(WINDOW, min_periods=MIN_OBS).sum().reindex(close.index).ffill(limit=1)
+    # 반전 확인 트리거: 최근 20일 안에 60일 고점 대비 −20% 이하였고, 오늘 종가가 직전 20일 최고 종가를 넘음 (최근 10일 내 첫 돌파)
+    dd = close / close.rolling(60, min_periods=30).max() - 1
+    was_down = (dd <= -0.20).rolling(20, min_periods=1).max().fillna(0).astype(bool)
+    brk = close > close.shift(1).rolling(20, min_periods=20).max()
+    first = brk & ~(brk.shift(1).rolling(10, min_periods=1).max().fillna(0).astype(bool))
+    trig = (was_down & first).loc[d]
     row = pd.DataFrame({"lh60": lh60.loc[d], "ret60": ret60.loc[d], "vol60": vol60.loc[d]}).dropna()
     stocks = row[[uni.get(s, {}).get("grp") != "etf" for s in row.index]]
     if len(stocks) < 30:
@@ -141,6 +152,8 @@ def compute(session: date, uni: Optional[Dict[str, Dict[str, Any]]] = None) -> D
     z_all = row.apply(signal, axis=1)
     z_st = z_all[stocks.index]
     ret_rank = stocks["ret60"].rank(pct=True)
+    lhz_d = lhz.loc[d].reindex(stocks.index).dropna()
+    lhz_rank = lhz_d.rank(pct=True)
     out: Dict[str, Dict[str, Any]] = {}
     for s in row.index:
         z = float(z_all[s])
@@ -149,7 +162,24 @@ def compute(session: date, uni: Optional[Dict[str, Dict[str, Any]]] = None) -> D
         quad = ("가격 강세" if strong_px else "가격 약세") + " · " + ("마감 강세" if pct >= 50 else "마감 약세")
         out[s] = {"lh60": round(float(row.loc[s, "lh60"]) * 100, 2), "ret60": round(float(row.loc[s, "ret60"]) * 100, 2),
                   "vol60": round(float(row.loc[s, "vol60"]) * 100, 2), "z": round(z, 3), "pct": round(pct, 1), "quad": quad}
-    return {k: v for k, v in out.items() if all(isinstance(x, str) or math.isfinite(x) for x in v.values())}
+        # 추적 지표 2종 (정의는 과거 검증에 쓴 것 그대로 — CLAUDE.md 15.1)
+        #   주의: 60일 수익률이 하위 절반이고 표준화한 마감 흐름이 하위 20%
+        #   반전 확인 후보: 낙폭 −20% 이후 20일 신고가 첫 돌파 + 마감 흐름(잔차) 상위 20%
+        flag = None
+        if s in lhz_rank.index and s in ret_rank.index:
+            out[s]["close_std_pct"] = round(float(lhz_rank[s]) * 100, 1)
+            if ret_rank[s] < 0.5 and lhz_rank[s] <= 0.2:
+                flag = "CAUTION"
+        if bool(trig.get(s, False)):
+            out[s]["breakout"] = True
+            if pct >= 80 and uni.get(s, {}).get("grp") != "etf":
+                flag = "TURN"
+        if s in dd.columns and dd[s].loc[d] == dd[s].loc[d]:
+            out[s]["dd60"] = round(float(dd[s].loc[d]) * 100, 1)
+        if flag:
+            out[s]["flag"] = flag
+            out[s]["flag_ko"] = FLAG_KO[flag]
+    return {k: v for k, v in out.items() if all(isinstance(x, (str, bool)) or math.isfinite(x) for x in v.values())}
 
 
 # ─── FINRA ATS 주간 ──────────────────────────────────────────────────────────
