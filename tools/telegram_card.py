@@ -62,15 +62,48 @@ def top(d: dict) -> tuple[str, float]:
                key=lambda x: x[1])
 
 
+STANCE = {"ACCUMULATE": ("매집 구간", "#2F7254", "#EDF4EF"), "REDUCE": ("덜어내기 구간", "#B23B34", "#F8EDEB"), "WAIT": ("대기", "#6E6A63", "#F2F1EE")}
+DIR_CH = {1: "▲", -1: "▼", 0: "–", None: "·"}
+
+
+def stance(d: dict):
+    st = d.get("stance")
+    return st if isinstance(st, dict) and st.get("code") in STANCE else None
+
+
+def stance_cell(d: dict, fallback: str) -> str:
+    st = stance(d)
+    if not st:
+        return fallback
+    lab, fg, bg = STANCE[st["code"]]
+    days = f'<span class="mu"> {E(st.get("days"))}일</span>' if st["code"] != "WAIT" and st.get("days") else ""
+    return f'<span class="pill" style="background:{bg};color:{fg};">{lab}</span>{days}'
+
+
+DIR_COL = {1: "#2F7254", -1: "#B23B34", 0: "#6E6A63", None: "#CFCCC5"}
+DIR_TXT = {1: "매수 쪽", -1: "매도 쪽", 0: "중립", None: "—"}
+
+
+def map_cells(d: dict) -> str:
+    """포지션 지도 3칸 (현물 · 공매도 · 옵션) — 참고 근거, 분류에는 반영하지 않는다."""
+    rows = (stance(d) or {}).get("map") or []
+    by = {r.get("family"): r.get("dir") for r in rows}
+    return "".join(f'<td style="color:{DIR_COL.get(by.get(k))};font-weight:700;text-align:center;">{DIR_TXT.get(by.get(k), "—")}</td>'
+                   for k in ("현물 흐름 (다크풀)", "공매도", "옵션"))
+
+
 def core(d: dict) -> str:
-    st = d.get("short_take") or ""
-    parts = [x for x in st.split(" · ") if x]
+    st = stance(d)
+    if st:
+        return st.get("why") or ""
+    s_ = d.get("short_take") or ""
+    parts = [x for x in s_.split(" · ") if x]
     if parts:                     # 마지막 조각(판정)은 별도 열에 있으므로 제외
         return " · ".join(parts[:-1]) or parts[0]
     return (d.get("one_liner") or d.get("headline") or "")[:60]
 
 
-def row(d: dict, i: int) -> str:
+def row(d: dict, i: int, wide: bool = False) -> str:
     code, prob = top(d)
     lab, fg, bg = SC[code]
     chg = d.get("change_pct")
@@ -84,20 +117,31 @@ def row(d: dict, i: int) -> str:
     bgc = "#FFFFFF" if i % 2 == 0 else "#FAFAF8"
     return (f'<tr style="background:{bgc};"><td class="tk"><b>{E(d.get("ticker"))}</b><span class="mu">{E(ps)}</span></td>'
             f'<td style="color:{cc};font-weight:700;text-align:right;">{"" if chg is None else f"{chg:+.1f}%"}</td>'
-            f'<td><span class="pill" style="background:{bg};color:{fg};">{lab} {prob:.0f}%</span></td>'
-            f'<td class="rg">{reg}</td><td class="cr">{E(core(d))}</td></tr>')
+            f'<td>{stance_cell(d, f"""<span class="pill" style="background:{bg};color:{fg};">{lab} {prob:.0f}%</span>""")}</td>'
+            + (map_cells(d) if stance(d) else f'<td class="rg"{" colspan=3" if wide else ""}>{reg}</td>') + f'<td class="cr">{E(core(d))}</td></tr>')
 
 
 def build_html(date: str, stocks: list[dict], idx: list[dict]) -> tuple[str, int]:
     stocks = sorted_stocks(stocks)
     cnt = {k: sum(1 for d in stocks if top(d)[0] == k) for k in "ABC"}
     macro = {"FAVORABLE": "우호", "NEUTRAL": "중립", "RESTRICTED": "제한"}.get((stocks or idx or [{}])[0].get("macro_env"), "—")
-    head = ("<tr><th>종목</th><th style='text-align:right;'>등락</th><th>향후 전망</th><th>현재 수급 국면</th>"
-            "<th>핵심 (주체 · 구조)</th></tr>")
-    body = "".join(row(d, i) for i, d in enumerate(stocks))
+    has_st = any(stance(d) for d in stocks)
+    sc_cnt = {k: sum(1 for d in stocks if (stance(d) or {}).get("code") == k) for k in STANCE}
+    sub_cnt = (f'<b style="color:{BULL}">매집 구간 {sc_cnt["ACCUMULATE"]}</b> · <b style="color:{MUTED}">대기 {sc_cnt["WAIT"]}</b> · '
+               f'<b style="color:{BEAR}">덜어내기 구간 {sc_cnt["REDUCE"]}</b>' if has_st else
+               f'향후 전망 <b style="color:{BULL}">상승 {cnt["A"]}</b> · <b style="color:{WARN}">중립 {cnt["B"]}</b> · <b style="color:{BEAR}">하락 {cnt["C"]}</b>')
+    foot = ("행동 분류 = 가격 × 마감 30분 흐름 (숫자는 지속 거래일) · 현물·공매도·옵션 = 각 데이터의 방향 (참고 근거, 분류에 미반영)" if has_st else
+            "향후 전망 = 다음 구간 시나리오 확률 · 수급 국면 = 지금까지의 자금 흐름 · ⚠ = 국면과 누적 근거가 엇갈림")
+    head = ("<tr><th>종목</th><th style='text-align:right;'>등락</th><th>행동 분류</th><th style='text-align:center;'>현물</th>"
+            "<th style='text-align:center;'>공매도</th><th style='text-align:center;'>옵션</th><th>분류 근거</th></tr>" if has_st else
+            "<tr><th>종목</th><th style='text-align:right;'>등락</th><th>향후 전망</th><th>현재 수급 국면</th><th>핵심 (주체 · 구조)</th></tr>")
+    cols = ('<col class="c1"><col class="c2"><col class="c3"><col style="width:74px"><col style="width:74px"><col style="width:74px"><col>' if has_st else
+            '<col class="c1"><col class="c2"><col class="c3"><col class="c4"><col>')
+    body = "".join(row(d, i, has_st) for i, d in enumerate(stocks))
     ib = ""
     if idx:
-        ib = (f'<tr><td colspan="5" class="sec">지수</td></tr>' + "".join(row(d, i) for i, d in enumerate(sorted(idx, key=lambda d: d.get("ticker") or ""))))
+        ib = (f'<tr><td colspan="{7 if has_st else 5}" class="sec">지수 (모델 시나리오 · 수급 국면)</td></tr>'
+              + "".join(row(d, i, has_st) for i, d in enumerate(sorted(idx, key=lambda d: d.get("ticker") or ""))))
     h = HEAD_H + COLH_H + ROW_H * (len(stocks) + len(idx)) + (SEC_H if idx else 0) + FOOT_H + 24
     doc = f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>
 *{{box-sizing:border-box}} html,body{{margin:0;background:#FFFFFF}}
@@ -112,13 +156,13 @@ td.tk b{{font-size:15px;margin-right:6px}} .mu{{color:{MUTED};font-size:12px}}
 .pill{{display:inline-block;padding:3px 10px;border-radius:12px;font-weight:700;font-size:12.5px}}
 td.sec{{height:{SEC_H}px;font-size:11.5px;font-weight:700;color:{MUTED};background:#FAFAF8}}
 .ft{{height:{FOOT_H}px;display:flex;align-items:flex-end;justify-content:space-between;font-size:11px;color:{MUTED}}}
-col.c1{{width:128px}} col.c2{{width:72px}} col.c3{{width:116px}} col.c4{{width:150px}}
+col.c1{{width:128px}} col.c2{{width:72px}} col.c3{{width:150px}} col.c4{{width:150px}}
 </style></head><body>
 <div class="hd"><div class="t1">스마트머니 데일리 <span>· {E(date)} 세션</span></div>
-<div class="t2">미국 정규장 마감 기준 · {len(stocks)}종목 · 향후 전망 <b style="color:{BULL}">상승 {cnt['A']}</b> · <b style="color:{WARN}">중립 {cnt['B']}</b> · <b style="color:{BEAR}">하락 {cnt['C']}</b> · 거시 유동성 {E(macro)}</div></div>
-<table><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col></colgroup>
+<div class="t2">미국 정규장 마감 기준 · {len(stocks)}종목 · {sub_cnt} · 거시 유동성 {E(macro)}</div></div>
+<table><colgroup>{cols}</colgroup>
 <thead>{head}</thead><tbody>{body}{ib}</tbody></table>
-<div class="ft"><span>향후 전망 = 다음 구간 시나리오 확률 · 수급 국면 = 지금까지의 자금 흐름(숫자는 지속 거래일) · ⚠ = 국면과 누적 근거가 엇갈림</span><span>analyzer.zbbg.kr</span></div>
+<div class="ft"><span>{foot}</span><span>analyzer.zbbg.kr</span></div>
 </body></html>"""
     return doc, h
 

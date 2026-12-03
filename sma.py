@@ -63,7 +63,8 @@ def main() -> int:
         return 2
 
     a["headline"] = C.headline(a)
-    a["one_liner"] = C.one_liner(a)
+    a["flow_line"] = C.one_liner(a)                       # 수급 요약 (기존 한줄평 문장)
+    a["one_liner"] = C.stance_line(a) or a["flow_line"]   # 한줄평 = 행동 분류 + 포지션 지도 요약
     a["short_take"] = C.short_take(a)
     out_dir = Path(os.environ.get("SMA_OUT_DIR") or (Path(__file__).resolve().parent / "output" / an.date_str))
     out_dir.mkdir(parents=True, exist_ok=True)

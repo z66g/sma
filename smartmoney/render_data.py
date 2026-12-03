@@ -59,6 +59,9 @@ def render_json(a: Dict[str, Any]) -> str:
         out["l3"]["pinning"] = l3["pinning"]
     if a.get("valuation"):
         out["valuation"] = a["valuation"]              # Valuation Desk 가 발행한 요약 수치 그대로 (세션 종가로 괴리율만 재산정)
+    if a.get("stance"):
+        out["stance"] = a["stance"]                    # 행동 분류 + 포지션 지도 (결론의 두 층)
+        out["flow_line"] = a.get("flow_line")
     if a.get("accumulation"):
         out["accumulation"] = a["accumulation"]        # 매집 추적(마감 30분 흐름·ATS 비중) — 검증 중, 확률 미반영
     if a.get("evidence"):
@@ -106,6 +109,19 @@ def _md_valuation(v: Optional[Dict[str, Any]]) -> List[str]:
     if v.get("implied_cagr_5y") is not None and v.get("base_cagr_5y") is not None:
         rows.append(f"| Market-implied 5y Revenue CAGR | {v['implied_cagr_5y'] * 100:.1f}% (기계적 가정 {v['base_cagr_5y'] * 100:.1f}%) |")
     return rows
+
+
+def _md_stance(st: Optional[Dict[str, Any]]) -> List[str]:
+    if not st:
+        return []
+    days = f" ({st['days']}거래일째)" if st.get("days") and st["code"] != "WAIT" else ""
+    out = ["---", "", "## 행동 분류와 포지션 지도", "",
+           f"**{st['label']}**{days} — {st['why']}. {st['action']} {st['backtest']}", "",
+           f"포지션 지도 ({st['agree_text']}) — 아래 세 줄은 분류를 바꾸지 않는 참고 근거입니다.", "",
+           "| 데이터 | 방향 | 기준 | 측정값 |", "|---|---|---|---|"]
+    for r in st.get("map") or []:
+        out.append(f"| {r['family']} | {r['dir_ko']} | {r['basis']} | {' · '.join(r['facts'])} |")
+    return out + [""]
 
 
 def _md_accumulation(ac: Optional[Dict[str, Any]]) -> List[str]:
@@ -206,6 +222,7 @@ def render_markdown(a: Dict[str, Any]) -> str:
         f"| Raw Score · Macro | {s['raw_score']:+.3f} · {s.get('macro')} |",
         f"| Patterns | {', '.join(C.KO_PAT.get(p, p) for p in a['patterns']) or 'none'} |",
         *_md_valuation(a.get("valuation")), "",
+        *_md_stance(a.get("stance")),
         *_md_accumulation(a.get("accumulation")),
         *_md_evidence(a.get("evidence")),
         "---", "", "## Architect Phase Structure",

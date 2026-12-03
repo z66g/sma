@@ -313,6 +313,35 @@ def _calibrated_line(s: Dict[str, Any], compact: bool = False) -> str:
             '상승·하락 기준은 종목의 평소 변동폭의 절반입니다.</div>' + bar)
 
 
+_ST_KIND = {"ACCUMULATE": "pos", "REDUCE": "neg", "WAIT": "warn"}
+_DIR_KIND = {1: "pos", -1: "neg", 0: "info", None: "info"}
+
+
+def _stance_block(a: Dict[str, Any]) -> str:
+    """결론의 두 층: 행동 분류(판정) + 포지션 지도(서술). 지도의 세 줄은 분류를 바꾸지 않는다."""
+    st = a.get("stance")
+    if not st:
+        return ""
+    from . import evidence as EVD
+    kind = _ST_KIND.get(st["code"], "warn")
+    bg, fg = KIND[kind]
+    days = f'<span style="font-size:13px;font-weight:600;color:{MUTED};margin-left:8px;">{st["days"]}거래일째</span>' if st.get("days") and st["code"] != "WAIT" else ""
+    ev = EVD.status_of(a.get("evidence"), "stance")
+    ev_ko = {"SUPPORTED": "실전 기록에서 확인됨", "CONTRADICTED": "실전 기록에서 반대로 나타남", "UNPROVEN": "실전 기록 미확인"}.get(ev or "", "실전 기록 쌓는 중")
+    rows = [[f'<b>{e(r["family"])}</b>', pill(r["dir_ko"], _DIR_KIND.get(r["dir"], "info"), "기준: " + r["basis"]),
+             "<br>".join(e(x) for x in r["facts"])] for r in st.get("map") or []]
+    return (f'<div class="verdict" style="background:{bg};border-left-color:{fg};">'
+            f'<div class="vl" style="color:{fg};">행동 분류</div>'
+            f'<div class="vt">{e(st["label"])}{days}</div>'
+            f'<div style="font-size:13px;margin-top:4px;color:{TXT};">{e(st["why"])}. {e(st["action"])}</div>'
+            f'<div style="font-size:12px;margin-top:4px;color:{MUTED};">{e(st["backtest"])} 분류는 가격(60일 수익률 순위 {_num(st.get("ret_pct"), 0)}%)과 '
+            f'마감 30분 흐름(순위 {_num(st.get("close_pct"), 0)}%)의 조합으로만 정하며, {e(ev_ko)}입니다.</div></div>'
+            f'<div class="eh2" style="border-top:none;padding-top:0;">포지션 지도 · 다크풀·공매도·옵션이 각자 보여 주는 것 ({e(st["agree_text"])})</div>'
+            f'<div style="font-size:12px;color:{MUTED};margin:0 0 8px;">세 데이터를 점수로 합치지 않고 나란히 둡니다. 방향 표시는 각 데이터에서 실제 포지션에 가장 가까운 측정값 하나로만 정하고, '
+            '분류를 바꾸지 않는 확인 근거입니다 (합쳐서 판정하는 방식은 과거 검증에서 구분력이 없었습니다).</div>'
+            + table(["데이터", "방향", "측정값"], rows, mode="card"))
+
+
 _ACC_KIND = {"ACC_CONFIRMED": "pos", "ACC_SUSPECT": "pos", "DIST_CONFIRMED": "neg", "DIST_SUSPECT": "neg", "NEUTRAL": "info"}
 
 
@@ -405,14 +434,18 @@ def render(a: Dict[str, Any], md_text: str = "") -> str:
         ("L1", "다크풀", l1, 0.35), ("L2", "공매도·대차", l2, 0.20), ("L3", "옵션", l3, 0.30), ("L4", "차트", l4, 0.15)))
     top_code = C._top(s)[0]
     vk = {"A": "pos", "B": "warn", "C": "neg"}[top_code]
-    verdict = (f'<div class="verdict" style="background:{KIND[vk][0]};border-left-color:{KIND[vk][1]};">'
-               f'<div class="vl" style="color:{KIND[vk][1]};">한줄평</div><div class="vt">{e(a.get("one_liner") or C.one_liner(a))}</div></div>')
+    if a.get("stance"):
+        verdict = (_stance_block(a)
+                   + f'<div class="eh2">수급 요약 (모델 판정 포함 · 참고)</div><div style="font-size:13.5px;font-weight:600;margin-bottom:12px;">{e(a.get("flow_line") or C.one_liner(a))}</div>')
+    else:
+        verdict = (f'<div class="verdict" style="background:{KIND[vk][0]};border-left-color:{KIND[vk][1]};">'
+                   f'<div class="vl" style="color:{KIND[vk][1]};">한줄평</div><div class="vt">{e(a.get("one_liner") or C.one_liner(a))}</div></div>')
     summary = f"""
 <div class="exec" id="sum">
   <div class="eh">스마트머니 브리핑</div>
   <div class="hl">{e(a.get('headline'))}</div>
-  {prob_mini}{_calibrated_line(s, compact=True)}
-  <div class="eh2">수급 주체별 동향 · 누가 무엇을 하고 있나</div>
+  {f'<div style="font-size:11px;color:{MUTED};margin-bottom:4px;">모델 시나리오 확률 (참고용 — 과거 검증에서 결과를 가르지 못해 행동 분류에는 쓰지 않습니다)</div>' if a.get("stance") else ""}{prob_mini}{_calibrated_line(s, compact=True)}
+  <div class="eh2">체결·포지션 구분별 동향 · 무엇이 측정됐나</div>
   {_flow_board(C.flow_board(a))}
   <div class="eh2">레이어별 판단</div>
   <div class="tiles">{tiles}</div>

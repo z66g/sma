@@ -18,6 +18,7 @@ from . import sources as S
 from . import valuation_desk as VD
 from . import evidence as EVD
 from . import closeflow as CF
+from . import positioning as POS
 from .net import log
 
 INDEX_ROOTS = {"SPX": {"SPX", "SPXW"}, "NDX": {"NDX", "NDXP"}, "RUT": {"RUT", "RUTW"}, "VIX": {"VIX", "VIXW"}}
@@ -216,6 +217,7 @@ class SmartMoneyAnalyzer:
         quality = Q.assess({"l1": l1, "l2": l2, "l3": l3, "l4": l4}, macro,
                            bool(data.get("news")) or bool((data.get("sec") or {}).get("filings")),
                            self.sources, is_index=self.is_index)
+        accumulation = None if self.is_index else CF.for_ticker(self.display_ticker, self.date_str)
         return {
             "meta": {"ticker": self.display_ticker, "symbol": self.ticker, "date": self.date_str,
                      "is_index": self.is_index, "price": price,
@@ -228,7 +230,9 @@ class SmartMoneyAnalyzer:
             "events": events, "news": data.get("news") or [], "filings": (data.get("sec") or {}).get("filings") or [],
             "quality": quality, "history": history, "ohlcv": ohlcv[-160:], "valuation": valuation,
             "evidence": None if self.is_index else EVD.load(),
-            "accumulation": None if self.is_index else CF.for_ticker(self.display_ticker, self.date_str),
+            "accumulation": accumulation,
+            # 결론의 두 층: 행동 분류(매집 구간/덜어내기 구간/대기) + 포지션 지도(다크풀·공매도·옵션을 합치지 않고 나란히)
+            "stance": POS.build(l1, l2, l3, accumulation),
             "calendar": {k: (v.isoformat() if isinstance(v, date) else v) for k, v in calx.items()},
         }
 

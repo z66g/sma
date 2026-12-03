@@ -24,7 +24,9 @@ STATE = ROOT / "state" / "closeflow"
 WINDOW = 60            # 누적 기간(거래일)
 MIN_OBS = 48           # 그중 최소 관측 일수
 ATS_URL = "https://api.finra.org/data/group/otcMarket/name/weeklySummary"
-METHOD = "v2"
+METHOD = "v3"
+TURN_HOLD = 20         # 반전 확인 후 매집 구간으로 유지하는 거래일 수
+STANCE_KO = {"ACCUMULATE": "매집 구간", "REDUCE": "덜어내기 구간", "WAIT": "대기"}
 STD_WINDOW = 120       # 마감 30분 수익률을 표준화하는 기간 (주의 종목 판정용)
 
 FLAG_KO = {"CAUTION": "주의", "TURN": "반전 확인 후보"}
@@ -179,7 +181,86 @@ def compute(session: date, uni: Optional[Dict[str, Dict[str, Any]]] = None) -> D
         if flag:
             out[s]["flag"] = flag
             out[s]["flag_ko"] = FLAG_KO[flag]
+    try:
+        for sym, sv in _stance_panel(close, lh, [x for x in stocks.index if x in close.columns], session).items():
+            if sym in out:
+                out[sym].update(sv)
+    except Exception as e:  # noqa: BLE001 — 분류 실패가 나머지 지표를 막지 않게
+        _log(f"stance 계산 실패 ({type(e).__name__}: {str(e)[:100]})")
     return {k: v for k, v in out.items() if all(isinstance(x, (str, bool)) or math.isfinite(x) for x in v.values())}
+
+
+def _stance_panel(close, lh, stocks: List[str], session):
+    """행동 분류(매집 구간 / 덜어내기 구간 / 대기) — 가격과 마감 흐름의 조합. 정의는 research/divergence_2026_12/stance.py 와 같다.
+
+      진입  매집 구간: 60일 수익률이 종목 중 상위 절반 AND 표준화 마감 흐름 상위 20% · 또는 반전 확인(TURN) 후 20거래일
+            덜어내기 구간: 60일 수익률 하위 절반 AND 표준화 마감 흐름 하위 20%
+      유지  매집: 마감 흐름 상위 40% 이상이고 수익률 순위 40% 초과 · 덜어내기: 마감 흐름 하위 40% 이하이고 수익률 순위 60% 미만
+      그 외 대기.
+    과거 자료(98종목, 2024-06 ~ 2026-12)에서 20거래일 뒤 다른 종목 대비 매집 구간 +2.0%p (t 2.4), 덜어내기 구간 −1.9%p (t −2.3),
+    지속 기간 중앙값 20일 / 13일. 날마다 그날까지의 자료만으로 처음부터 다시 계산하므로 이전 파일에 의존하지 않는다.
+    """
+    import numpy as np
+    import pandas as pd
+    c, l = close[stocks], lh.reindex(close.index)[stocks]
+    r1 = c.pct_change()
+    rr = (c / c.shift(WINDOW) - 1).rank(axis=1, pct=True)
+    ps = (l / l.rolling(STD_WINDOW, min_periods=60).std()).rolling(WINDOW, min_periods=MIN_OBS).sum().ffill(limit=1).rank(axis=1, pct=True)
+    # 반전 확인: 낙폭 −20% 이후 20일 신고가 첫 돌파 + 마감 흐름 잔차 상위 20%
+    s, v, r = l.rolling(WINDOW, min_periods=MIN_OBS).sum().ffill(limit=1), r1.rolling(WINDOW, min_periods=MIN_OBS).std(), c / c.shift(WINDOW) - 1
+
+    def xs(y, x):
+        yc, xc = y.sub(y.mean(1), axis=0), x.sub(x.mean(1), axis=0)
+        m = yc.notna() & xc.notna()
+        yc, xc = yc.where(m), xc.where(m)
+        return yc.sub(xc.mul((yc * xc).sum(1) / (xc ** 2).sum(1), axis=0))
+    p60 = xs(xs(s, v), xs(r, v)).rank(axis=1, pct=True)
+    dd = c / c.rolling(60, min_periods=30).max() - 1
+    was_down = (dd <= -0.20).rolling(20, min_periods=1).max().fillna(0).astype(bool)
+    brk = c > c.shift(1).rolling(20, min_periods=20).max()
+    first = brk & ~(brk.shift(1).rolling(10, min_periods=1).max().fillna(0).astype(bool))
+    turn = (was_down & first & (p60 >= 0.8)).fillna(False)
+    out: Dict[str, Dict[str, Any]] = {}
+    d = pd.Timestamp(session)
+    idx = list(c.index[c.index <= d])
+    for sym in stocks:
+        cur, days, age, why = 0, 0, None, ""
+        a_, b_, t_ = rr[sym], ps[sym], turn[sym]
+        for day in idx:
+            a, b = a_.loc[day], b_.loc[day]
+            if bool(t_.loc[day]):
+                age = 0
+            elif age is not None:
+                age = age + 1 if age + 1 < TURN_HOLD else None
+            if a != a or b != b:
+                nxt, w = 0, ""
+            elif age is not None:
+                nxt, w = 1, (f"반전 확인 당일" if age == 0 else f"반전 확인 후 {age}거래일째")
+            elif a > 0.5 and b >= 0.8:
+                nxt, w = 1, "가격 강세 + 마감 흐름 상위 20%"
+            elif a < 0.5 and b <= 0.2:
+                nxt, w = -1, "가격 약세 + 마감 흐름 하위 20%"
+            elif cur == 1 and b >= 0.6 and a > 0.4:
+                nxt, w = 1, "유지 중 (가격 강세 · 마감 흐름 상위 40%)"
+            elif cur == -1 and b <= 0.4 and a < 0.6:
+                nxt, w = -1, "유지 중 (가격 약세 · 마감 흐름 하위 40%)"
+            else:
+                nxt, w = 0, ""
+            days = days + 1 if nxt == cur else 1
+            cur, why = nxt, w
+        a, b = a_.loc[d] if d in a_.index else float("nan"), b_.loc[d] if d in b_.index else float("nan")
+        if a != a or b != b:
+            continue
+        code = {1: "ACCUMULATE", -1: "REDUCE", 0: "WAIT"}[cur]
+        if cur == 0:
+            why = ("가격 강세 · 마감 흐름 약함" if a > 0.5 and b < 0.5 else
+                   "가격 강세 · 마감 흐름 중간" if a > 0.5 else
+                   "가격 약세 · 마감 흐름은 약하지 않음" if b > 0.5 else
+                   "가격 약세 · 마감 흐름 중간")
+            days = min(days, 250)
+        out[sym] = {"stance": code, "stance_ko": STANCE_KO[code], "stance_days": int(days), "stance_why": why,
+                    "ret_pct": round(float(a) * 100, 1), "close_std_pct": round(float(b) * 100, 1)}
+    return out
 
 
 # ─── FINRA ATS 주간 ──────────────────────────────────────────────────────────

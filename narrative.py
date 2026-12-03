@@ -473,6 +473,8 @@ def snapshot(row: dict) -> dict:
         "l4": _pick(row.get("l4"), L4_KEYS),
         # 검증 중인 지표: 마감 30분 흐름과 가격의 괴리(pct = 비교 종목 중 순위), 다크풀(ATS) 비중 변화. 확률에는 미반영
         "accumulation_tracking": row.get("accumulation"),
+        # 결론의 두 층: stance.label = 행동 분류(매집 구간/덜어내기 구간/대기), stance.map = 포지션 지도(다크풀·공매도·옵션, 합산 없음)
+        "stance": row.get("stance"),
     }
     return _prune(snap)
 
@@ -594,6 +596,10 @@ def evidence_block() -> List[str]:
             "(7) accumulation_tracking 은 검증 중인 지표다 — 단계(stage_ko)·마감 30분 흐름 순위·ATS 비중 변화를 한 문단으로 사실만 전하고, "
             "'검증 중'임을 밝히며, 이것만으로 매집·분산을 단정하지 않는다. flag_ko 가 '주의'면 '가격과 마감 흐름이 함께 약한 종목(과거 20일 평균 -2.5%p)'으로, "
             "'반전 확인 후보'면 '반전이 시작된 뒤의 확인 표시(예측 아님)'로만 전한다. "
+            "(9) 결론 구조: 리포트의 결론은 stance(행동 분류)로 시작한다 — '핵심 발견' 첫 문단에 label·days·why 와 backtest 문장을 쓰고, "
+            "이어서 stance.map 의 세 줄(현물 흐름·공매도·옵션)을 각각 측정값 그대로 따로 서술하며 agree_text 를 그대로 적는다. "
+            "세 데이터를 점수로 합쳐 방향을 내지 않는다(합산 판정은 검증에서 구분력이 없었다). 모델 시나리오 확률과 Phase 3 방향은 '참고용 모델 값'으로만 뒤에 둔다. "
+            "stance 가 없으면(지수 등) 이 규칙은 건너뛴다. "
             "(8) 표현 규칙: 체결 크기 구분(inst/pro/retail)은 '기관 규모(대량) 체결·중간 체결·소액 체결'로 쓰고, '기관이 매집한다/흡수한다/물량을 넘긴다'처럼 "
             "거래 주체와 의도를 단정하는 문장은 쓰지 않는다. '대량 체결이 N주 순매수였다'처럼 측정값 그대로 쓴다. L1 판정은 '매수 우위/매도 우위'로 부른다.",
             "```json", json.dumps({"summary": EVD.summary_line(ev), "window": ev.get("window"), "items": rows}, ensure_ascii=False, indent=1), "```"]

@@ -33,6 +33,10 @@ def main() -> int:
     for v in stocks.values():
         by[v["stage_ko"]] = by.get(v["stage_ko"], 0) + 1
     print(f"closeflow: 세션 {session} · {len(syms)}종목 · ATS {sum(1 for v in syms.values() if 'ats_chg' in v)}종목 · 단계 {by}")
+    sc = {}
+    for v in stocks.values():
+        sc[v.get("stance_ko") or "없음"] = sc.get(v.get("stance_ko") or "없음", 0) + 1
+    print(f"closeflow: 행동 분류 {sc}")
     print(f"closeflow: 주의 {sorted(s for s, v in stocks.items() if v.get('flag') == 'CAUTION')} · "
           f"반전 확인 후보 {sorted(s for s, v in stocks.items() if v.get('flag') == 'TURN')}")
     if a.print:

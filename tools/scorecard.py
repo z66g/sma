@@ -101,7 +101,8 @@ def load_closeflow() -> pd.DataFrame:
             continue
         for sym, v in (p.get("symbols") or {}).items():
             if v.get("grp") != "etf" and v.get("pct") is not None:
-                rows.append({"ticker": sym, "session": pd.Timestamp(p["session"]), "pct": float(v["pct"]), "flag": v.get("flag") or ""})
+                rows.append({"ticker": sym, "session": pd.Timestamp(p["session"]), "pct": float(v["pct"]), "flag": v.get("flag") or "",
+                             "stance": v.get("stance") or ""})
     return pd.DataFrame(rows)
 
 
@@ -342,6 +343,16 @@ def evaluate(D: pd.DataFrame, P: Dict[str, pd.DataFrame], CFD: Optional[pd.DataF
                        f"기록 {F.session.nunique()}일째 — 20거래일 뒤 결과가 쌓이면 판정")
         claims.append({"id": "close_acc", "label": "마감 수급 괴리 (매집 추적)", "what": "마감 30분 흐름 상위 20% 종목이 하위 20%보다 이후 20거래일 수익이 좋았는가 (실전 기록만)",
                        "unit": "%p", "all": r, "v3": r})
+
+        # 8-1. 행동 분류: 매집 구간 − 덜어내기 구간, 20거래일 (실전 기록만)
+        hs = F[F.stance != ""]
+        sa = hs[hs.stance == "ACCUMULATE"].groupby("session").x20.mean()
+        sr = hs[hs.stance == "REDUCE"].groupby("session").x20.mean()
+        rs = stat((sa - sr).dropna(), 20, int(hs[hs.stance.isin(["ACCUMULATE", "REDUCE"])].x20.notna().sum()))
+        rs["detail"] = (f"매집 구간 {sa.mean() * 100:+.1f}% · 덜어내기 구간 {sr.mean() * 100:+.1f}% (SPY 대비, 20일)" if rs["days"] else
+                        f"기록 {hs.session.nunique()}일째 — 20거래일 뒤 결과가 쌓이면 판정 (과거 자료 검증: +3.9%p, t 2.4)")
+        claims.append({"id": "stance", "label": "행동 분류 (매집 구간 − 덜어내기 구간)", "what": "매집 구간 종목이 덜어내기 구간 종목보다 이후 20거래일 수익이 좋았는가 (실전 기록만)",
+                       "unit": "%p", "all": rs, "v3": rs})
 
         # 9. 주의 종목: 같은 날 다른 종목 평균 대비 20거래일 (음수가 전망과 같은 방향)
         allm = F.groupby("session").x20.mean()

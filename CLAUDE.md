@@ -1832,6 +1832,33 @@ support/resistance, patterns) are checked against what prices actually did after
   found no signal that moves BEFORE swing lows or highs. Do not present any flow measure as predicting an inflection.
 ```
 
+### 15.4 Conclusion structure: stance + positioning map (2026-12)
+
+> Code: `smartmoney/positioning.py` (map + report block), `smartmoney/closeflow.py::_stance_panel` (classification).
+> Evidence: `research/positioning_2026_12/` (blending data families has no edge), `research/divergence_2026_12/stance.py`.
+
+```
+The headline conclusion of every surface (daily report, weekly narrative, dashboard, Telegram card, heatmap) is the STANCE,
+not the weighted score. The weighted score / scenario probabilities / Phase 3 direction stay as reference model values.
+
+STANCE (what to do)   매집 구간 / 덜어내기 구간 / 대기 — from price x closing flow only:
+  enter ACCUMULATE  60-day return in the top half AND standardized closing flow in the top 20%, or within 20 sessions of TURN
+  enter REDUCE      60-day return in the bottom half AND standardized closing flow in the bottom 20%
+  hold              ACCUMULATE while closing flow >= 60th pct and return rank > 40%; REDUCE while <= 40th pct and return rank < 60%
+  otherwise WAIT.   Recomputed from history every session (no dependence on yesterday's file).
+  Backtest (98 stocks, 2024-06..2026-12): +2.0%p / -1.9%p vs peers over 20 days (spread +3.9%p, t 2.4, both halves),
+  median run 20 / 13 sessions. Live-scored as claim `stance`.
+
+POSITIONING MAP (what the data shows)   three rows, never blended into the stance:
+  현물 흐름   direction from the closing-flow percentile (>=70 buy side, <=30 sell side); ATS share, off-exchange share and
+              large-print net flow listed as facts
+  공매도      direction from the change in reported short interest (<= -5% buy side, >= +5% sell side); daily short volume
+              share is listed but not used for direction (market-maker noise)
+  옵션        direction from put/call OI (< 0.7 buy side, > 1.3 sell side); OI trend, skew and gamma regime listed as facts
+  "확인 n/3" = rows pointing the same way as the stance. A row may only start to move the stance after its own claim is
+  SUPPORTED on the scorecard.
+```
+
 ### 15.3 Wording: measurements, not actors
 
 ```

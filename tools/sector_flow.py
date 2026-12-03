@@ -384,7 +384,8 @@ def main() -> int:
         v = acc_cache[ds].get(r["symbol"])
         r.update(close_acc_z=(v or {}).get("z"), close_acc_pct=(v or {}).get("pct"), close_lh60=(v or {}).get("lh60"),
                  close_ret60=(v or {}).get("ret60"), ats_share=(v or {}).get("ats_share"), ats_chg=(v or {}).get("ats_chg"),
-                 acc_stage=(v or {}).get("stage"), acc_flag=(v or {}).get("flag"))
+                 acc_stage=(v or {}).get("stage"), acc_flag=(v or {}).get("flag"),
+                 acc_stance=(v or {}).get("stance"), acc_stance_days=(v or {}).get("stance_days"))
         n_acc += 1 if (v and ds == session.isoformat()) else 0
     log(f"sector-flow: 매집 추적 값이 있는 세션 종목 {n_acc}")
 

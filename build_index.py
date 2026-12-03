@@ -693,6 +693,10 @@ def summarize(t: str, series: list, watchlist: set) -> dict:
         "price": _num(latest.get("price")),
         "scenario": top[0] if top else None,
         "scenario_pct": top[1] if top else None,
+        "stance": (latest.get("stance") or {}).get("code"),            # 행동 분류: ACCUMULATE / REDUCE / WAIT
+        "stance_days": (latest.get("stance") or {}).get("days"),
+        "stance_why": (latest.get("stance") or {}).get("why"),
+        "stance_agree": (latest.get("stance") or {}).get("agree_text"),
         "raw_score": _num(sc.get("raw_score")),
         "patterns": latest.get("patterns") or [],
         "l1_scenario": l1.get("scenario"),
@@ -802,7 +806,7 @@ TABLE_HEAD = """<thead>
   <tr class="cols">
     <th class="gs" data-sort="price">현재가</th><th data-sort="fair_value" title="리서치 기반 펀더멘털 적정가 (Valuation Desk)">적정가</th>
     <th data-sort="fair_upside" title="현재가 대비 적정가 괴리">괴리</th><th data-sort="fair_verdict">판정</th>
-    <th class="gs" data-sort="scenario">시나리오</th><th data-sort="raw_score">Score</th><th data-sort="latest_date">세션</th><th data-sort="quality_score">품질</th>
+    <th class="gs" data-sort="stance" title="가격과 마감 30분 흐름의 조합으로 정한 행동 분류 (없으면 모델 시나리오)">행동 분류</th><th data-sort="raw_score">Score</th><th data-sort="latest_date">세션</th><th data-sort="quality_score">품질</th>
     <th class="gs">매크로</th><th>다크풀</th><th>공매도</th><th>옵션</th>
     <th class="gs" data-sort="dp_pct">DP %</th><th data-sort="short_pct">Short %</th><th data-sort="ctb_fee">CTB % (Δ)</th><th data-sort="dtc">DTC</th><th data-sort="exp_move_pct">±Move</th>
     <th class="gs" data-sort="max_pain">Max Pain</th><th>Call / Put Wall</th>
@@ -1099,6 +1103,14 @@ function lsDel(k) { try { localStorage.removeItem(k); } catch (_) {} }
 function fmtPct(v, dec) { return isNum(v) ? v.toFixed(dec == null ? 1 : dec) + '%' : NA; }
 function fmtDol(v) { return isNum(v) ? '$' + v.toFixed(2) : NA; }
 function fmtSigned(v, dec) { return isNum(v) ? (v > 0 ? '+' : '') + v.toFixed(dec == null ? 1 : dec) : ''; }
+// 행동 분류(가격 × 마감 흐름)가 있으면 그것을, 없으면(구버전·지수) 모델 시나리오를 보여 준다
+function stancePill(r) {
+  if (!r.stance) return scenarioPill(r.scenario, r.scenario_pct);
+  const m = { ACCUMULATE: ['매집 구간', 'pill-A'], REDUCE: ['덜어내기 구간', 'pill-C'], WAIT: ['대기', 'pill-N'] }[r.stance] || [r.stance, 'pill-N'];
+  const days = (r.stance !== 'WAIT' && isNum(r.stance_days)) ? ' ' + r.stance_days + '일' : '';
+  const tip = [r.stance_why, r.stance_agree, isNum(r.scenario_pct) ? '모델 확률(참고): ' + r.scenario + ' ' + r.scenario_pct.toFixed(0) + '%' : ''].filter(Boolean).join(' · ');
+  return `<span class="pill ${m[1]}" title="${esc(tip)}">${esc(m[0])}${esc(days)}</span>`;
+}
 function scenarioPill(s, v) {
   if (!s) return `<span class="pill pill-N">N/A</span>`;
   const lbl = { A: '[A] Bull', B: '[B] Neut', C: '[C] Bear' }[s] || s;
@@ -1172,7 +1184,7 @@ function rowHTML(r, mode) {
     <td>${fairCell(r)}</td>
     <td>${upsideCell(r)}</td>
     <td>${verdictPill(r)}</td>
-    <td class="gs">${scenarioPill(r.scenario, r.scenario_pct)}</td>
+    <td class="gs">${stancePill(r)}</td>
     <td>${isNum(r.raw_score) ? r.raw_score.toFixed(2) : NA}</td>
     <td>${dateCell}</td>
     <td>${qualityPill(r)}</td>
@@ -1312,7 +1324,7 @@ function render() {
   olList.innerHTML = ols.map(r => {
     const u = safePath(r.report_url);
     return `<a class="ol" href="${u ? esc(u) : 'tickers/' + encodeURIComponent(r.ticker) + '/'}"><div><b>${esc(r.ticker)}</b>`
-      + `<span class="olp">${scenarioPill(r.scenario, r.scenario_pct)}</span>${fairChip(r)}</div><div>${esc(r.one_liner)}</div></a>`;
+      + `<span class="olp">${stancePill(r)}</span>${fairChip(r)}</div><div>${esc(r.one_liner)}</div></a>`;
   }).join('');
   olHead.style.display = ols.length ? '' : 'none';
   $('nav-ol').style.display = ols.length ? '' : 'none';

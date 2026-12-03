@@ -497,11 +497,24 @@ def _top(s: Dict) -> Tuple[str, str, float]:
     return max((("A", "상승", s["A_bullish"]), ("B", "중립", s["B_neutral"]), ("C", "하락", s["C_bearish"])), key=lambda x: x[2])
 
 
+def stance_line(a: Dict) -> str:
+    """행동 분류 한 문장: '매집 구간 9일째 — 가격 강세 + 마감 흐름 상위 20%. 현물 매수 쪽 · 공매도 중립 · 옵션 중립 (확인 1/3).'"""
+    st = a.get("stance")
+    if not st:
+        return ""
+    days = f" {st['days']}일째" if st.get("days") and st["code"] != "WAIT" else ""
+    fam = {"현물 흐름 (다크풀)": "현물", "공매도": "공매도", "옵션": "옵션"}
+    m = " · ".join(f"{fam.get(r['family'], r['family'])} {r['dir_ko']}" for r in st.get("map") or [])
+    tail = f" ({st['agree_text']})" if st.get("agree") is not None else ""
+    return f"{st['label']}{days} — {st['why']}. {m}{tail}."
+
+
 def headline(a: Dict) -> str:
     code, name, prob = _top(a["scenarios"])
     px = paradoxes(a)
     l3 = a["l3"]
-    parts = [f"[{code} {name} {prob:.0f}%]"]
+    st = a.get("stance")
+    parts = [f"[{st['label']}]" + (f" {st['agree_text']}" if st.get("agree") is not None else "") if st else f"[{code} {name} {prob:.0f}%]"]
     if px:
         parts.append(_split(px[0])[0])
     if l3.get("flip_zone"):
@@ -850,4 +863,9 @@ def short_parts(a: Dict) -> Tuple[str, str, str]:
 
 
 def short_take(a: Dict) -> str:
+    st = a.get("stance")
+    if st:
+        from . import positioning as POS
+        who, struct, _ = short_parts(a)
+        return " · ".join(x for x in (POS.short_label(st), who, struct) if x)
     return " · ".join(x for x in short_parts(a) if x)
