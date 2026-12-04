@@ -299,18 +299,36 @@ function applyMg() {
 }
 if (mgTgl) mgTgl.addEventListener('click', () => { lsGet('sma_mgmt_closed') === '1' ? lsDel('sma_mgmt_closed') : lsSet('sma_mgmt_closed', '1'); applyMg(); });
 applyMg();
+const helpBtn = $('mg-help-btn'), helpBox = $('mg-help');
+if (helpBtn && helpBox) helpBtn.addEventListener('click', () => {
+  const open = helpBox.hidden;
+  helpBox.hidden = !open;
+  helpBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
 function showPanel(hasToken) {
   mgmtNeedToken.style.display = hasToken ? 'none' : 'block';
   mgmtPanel.style.display     = hasToken ? 'block' : 'none';
 }
+// 상태 줄: 진행 중(…로 끝남)·오류는 남기고, 완료 안내는 잠시 보였다가 사라진다
+let statusTimer = null;
+function showStatus(fill, isError, ttl) {
+  clearTimeout(statusTimer);
+  statusEl.classList.remove('fade');
+  statusEl.classList.toggle('err', !!isError);
+  fill();
+  if (ttl > 0) statusTimer = setTimeout(() => {
+    statusEl.classList.add('fade');
+    statusTimer = setTimeout(() => { statusEl.textContent = ''; statusEl.classList.remove('fade', 'err'); }, 260);
+  }, ttl);
+}
 function setStatus(msg, isError) {
-  statusEl.textContent = msg || '';
-  statusEl.style.color = isError ? '#B23B34' : '#6E6A63';
+  const m = msg || '';
+  const ttl = (!m || isError || /(\.\.\.|…)$/.test(m)) ? 0 : 7000;
+  showStatus(() => { statusEl.textContent = m; }, isError, ttl);
 }
 // 신뢰된 HTML 조각 전용 — 호출부에서 모든 동적 값을 esc() 해야 함
-function setStatusHTML(html, isError) {
-  statusEl.innerHTML = html || '';
-  statusEl.style.color = isError ? '#B23B34' : '#6E6A63';
+function setStatusHTML(html, isError, ttl) {
+  showStatus(() => { statusEl.innerHTML = html || ''; }, isError, ttl || 0);
 }
 function needPAT() {
   if (getPAT()) return false;
@@ -357,7 +375,7 @@ function parseReview(text) {
 }
 
 async function loadTickers() {
-  setStatus('tickers.txt 로드 중...');
+  setStatus('관심종목 불러오는 중…');
   const j = await gh(`/repos/${REPO}/contents/tickers.txt?ref=main&_=${Date.now()}`);
   txtSha = j.sha;
   ticksCache = parseTickers(b64decode(j.content));
@@ -369,7 +387,7 @@ async function loadTickers() {
   }
   renderWL();
   if (flipped > 0) render();
-  setStatus(`관심종목 ${ticksCache.length}개 · last commit ${String(j.sha).slice(0,7)}` + (flipped ? ` · ${flipped}개 행 동기화` : ''));
+  setStatus('');
 }
 async function loadReview() {
   try {
@@ -392,6 +410,7 @@ function syncReviewRows() {
 }
 
 function renderWL() {
+  const n = $('wl-n'); if (n) n.textContent = ticksCache.length ? String(ticksCache.length) : '';
   if (!ticksCache.length) {
     wlList.innerHTML = '<span class="muted" style="font-size:11px;">관심종목 없음</span>';
     return;
@@ -423,16 +442,15 @@ function buildReviewContent() {
 }
 
 async function commitTickers(message) {
-  setStatus('커밋 중...');
+  setStatus('저장 중…');
   const j = await gh(`/repos/${REPO}/contents/tickers.txt`, {
     method: 'PUT',
     body: JSON.stringify({ message, content: b64encode(buildFileContent()), sha: txtSha })
   });
   txtSha = j.content.sha;
-  setStatus(`커밋 완료: ${message} (${String(txtSha).slice(0,7)})`);
 }
 async function commitReview(message) {
-  setStatus('커밋 중...');
+  setStatus('저장 중…');
   const body = { message, content: b64encode(buildReviewContent()) };
   if (reviewSha) body.sha = reviewSha;
   const j = await gh(`/repos/${REPO}/contents/review.txt`, { method: 'PUT', body: JSON.stringify(body) });
@@ -531,7 +549,7 @@ async function requestAnalysis(t, again) {
   render();
   setStatusHTML(`${esc(t)} ${again ? '재분석' : '적정가 분석'} 요청 — 약 2분 뒤 분석 세션이 시작됩니다. `
     + `${again ? '갱신은 보통 10~20분' : '신규 조사는 보통 20~40분'} 걸리고, 끝나면 새로고침했을 때 '검토 종목' 표에 반영됩니다. `
-    + `<a href="https://github.com/${REPO}/actions/workflows/valuation-on-add.yml" target="_blank" rel="noopener">호출 기록</a>`);
+    + `<a href="https://github.com/${REPO}/actions/workflows/valuation-on-add.yml" target="_blank" rel="noopener">호출 기록</a>`, false, 20000);
   return true;
 }
 async function requestFromInput() {
@@ -568,7 +586,7 @@ async function dispatchWorkflow(inputs) {
 async function pollRun(dispatchTime, label, timeoutMs) {
   const deadline = Date.now() + (timeoutMs || 15 * 60 * 1000);
   let runId = null, runUrl = null;
-  setStatus(`${label}: 워크플로우 등록 대기 중...`);
+  setStatus(`${label}: 실행 대기 중…`);
   while (!runId && Date.now() < deadline) {
     await new Promise(r => setTimeout(r, 4000));
     try {
@@ -588,12 +606,12 @@ async function pollRun(dispatchTime, label, timeoutMs) {
         ? (r.conclusion === 'success' ? '완료' : `실패 (${r.conclusion})`)
         : r.status;
       setStatusHTML(
-        `${esc(label)}: ${esc(statusStr)} · ${elapsed}s 경과`
-        + (safeUrl ? ` · <a href="${esc(safeUrl)}" target="_blank" rel="noopener" ">Actions 보기</a>` : '')
+        `${esc(label)}: ${esc(statusStr)} · ${elapsed}초 경과`
+        + (safeUrl ? ` · <a href="${esc(safeUrl)}" target="_blank" rel="noopener">Actions 보기</a>` : '')
         + (r.status === 'completed' && r.conclusion === 'success'
-           ? ` · <button id="reload-btn" class="btn" style="padding:1px 8px;font-size:11px;">새로고침</button>`
+           ? ` <button id="reload-btn" class="btn" type="button">새로고침</button>`
            : '')
-      );
+      , r.status === 'completed' && r.conclusion !== 'success');
       const rb = document.getElementById('reload-btn');
       if (rb) rb.addEventListener('click', () => location.reload());
       if (r.status === 'completed') return r;
@@ -613,7 +631,7 @@ async function runWorkflow(singleTicker) {
   if (!confirm(msg)) return;
   try {
     const t0 = await dispatchWorkflow(inputs);
-    setStatus(`${label}: dispatch 완료, 상태 추적 중...`);
+    setStatus(`${label}: 시작됨, 진행 상황 확인 중…`);
     await pollRun(t0, label);
   } catch (e) {
     setStatus('실패: ' + e.message, true);

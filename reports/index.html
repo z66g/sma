@@ -32,8 +32,10 @@
   h2.sec { font-size:15px; color:#1C1B19; margin:26px 0 8px; border-bottom:1px solid #CFCCC5; padding-bottom:6px; letter-spacing:-0.01em;
             scroll-margin-top:56px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
   h2.sec .sub { font-size:11px; color:#6E6A63; font-weight:400; }
-  .btn { padding:5px 12px; background:#FFFFFF; color:#1C1B19; border:1px solid #E2E0DB; border-radius:4px; cursor:pointer; font-size:12px; font-weight:600; }
+  .btn { padding:5px 12px; background:#FFFFFF; color:#1C1B19; border:1px solid #E2E0DB; border-radius:4px; cursor:pointer; font-size:12px; font-weight:600;
+          transition:background-color .15s ease, border-color .15s ease, color .15s ease; }
   .btn:hover { border-color:#CFCCC5; background:#FAFAF8; }
+  .btn:disabled { opacity:.5; cursor:default; }
   .btn-p { background:#1C1B19; color:#FFFFFF; border-color:#1C1B19; }
   .btn-p:hover { background:#34322E; border-color:#34322E; }
   details.help { margin-top:12px; font-size:12px; color:#6E6A63; }
@@ -41,35 +43,69 @@
   details.help ul { margin:8px 0 0; padding-left:18px; line-height:1.65; }
   .tgl { margin-left:auto; background:none; border:0.5px solid #E2E0DB; border-radius:4px; color:#6E6A63; font-size:11px; padding:2px 8px; cursor:pointer; }
 
-  /* 관리 패널 */
-  #mgmt { margin-bottom:8px; background:#FAFAF8; border:1px solid #E2E0DB; border-radius:6px; padding:14px 16px; scroll-margin-top:56px; }
-  .mg-grid { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1.2fr) minmax(0,1fr); gap:14px; }
+  /* 관리 패널 — 관심종목 왼쪽, 적정가 분석·수급 분석 오른쪽 위아래 (모든 폭에서 같은 배치, 휴대폰만 한 줄씩) */
+  #mgmt { margin-bottom:8px; background:#FAFAF8; border:1px solid #E2E0DB; border-radius:8px; padding:14px 18px 12px; scroll-margin-top:56px;
+           transition:padding .22s ease; }
+  .mg-body { display:grid; grid-template-rows:1fr; transition:grid-template-rows .22s ease; }
+  .mg-body > .mg-grid { min-height:0; overflow:hidden; padding:3px; margin:-3px; visibility:visible; transition:visibility 0s linear 0s; }
+  .mg-grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:0 20px; }
   .mg { min-width:0; }
-  .mg + .mg { border-left:0.5px solid #E2E0DB; padding-left:14px; }
-  .mg-h { font-size:12px; color:#1C1B19; font-weight:700; margin-bottom:8px; }
-  .mg-h span { color:#6E6A63; font-weight:400; }
-  .mg-row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
-  .mg-row input { width:140px; text-transform:uppercase; }
-  .mg-row:last-child { margin-bottom:0; }
-  .mg-head { margin-bottom:8px; }
-  /* 패널 아래 한 줄: 도움말 · 진행 상태 · 토큰 변경 · 접기 */
-  .mg-foot { display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; margin-top:12px; }
-  .mg-foot details.help { margin-top:0; }
-  .mg-foot details.help[open] { flex:1 0 100%; }
-  #mgmt-status { flex:1 1 160px; min-width:0; font-size:12px; color:#6E6A63; }
-  .mg-foot .btn-s { font-size:11px; padding:4px 10px; font-weight:400; color:#6E6A63; }
-  .mg-foot .tgl { margin-left:0; padding:4px 10px; }
-  .mg-sum { display:none; font-size:12px; font-weight:700; color:#1C1B19; }
+  .mg:first-child { grid-row:1 / span 2; }
+  .mg + .mg { border-left:1px solid #E2E0DB; padding-left:20px; }
+  .mg:nth-child(2) { padding-bottom:12px; }
+  .mg:nth-child(3) { border-top:1px solid #E2E0DB; padding-top:12px; }
+  .mg-h { display:flex; align-items:center; gap:6px; min-height:24px; margin-bottom:8px; font-size:12.5px; color:#1C1B19; font-weight:700; white-space:nowrap; }
+  .mg-h .sub { min-width:0; overflow:hidden; text-overflow:ellipsis; color:#6E6A63; font-weight:400; font-size:11.5px; }
+  .mg-h.wrap { display:block; white-space:normal; line-height:1.5; }
+  .mg-h .n { background:#F2F1EE; color:#6E6A63; font-size:11px; font-weight:600; padding:1px 7px; border-radius:10px; font-variant-numeric:tabular-nums; }
+  .mg-h .n:empty { display:none; }
+  .mg-link { margin-left:auto; flex:none; background:none; border:0; color:#2C4C9C; font-size:11.5px; font-weight:600; padding:3px 6px; border-radius:4px; cursor:pointer;
+              transition:background-color .15s ease; }
+  .mg-link:hover { background:#EDF1F8; }
+  .mg-row { display:flex; gap:6px; align-items:center; }
+  .mg-row input { flex:1 1 auto; min-width:0; max-width:220px; height:32px; box-sizing:border-box; border:1px solid #E2E0DB; border-radius:5px;
+                   text-transform:uppercase; transition:border-color .15s ease, box-shadow .15s ease; }
+  .mg-row input::placeholder { text-transform:none; color:#A8A49C; }
+  #mgmt input:focus { outline:none; border-color:#A8A49C; box-shadow:0 0 0 3px #EDF1F8; }
+  .mg-row .btn { height:32px; flex:none; min-width:76px; border-radius:5px; }
+  /* 관심종목 칩 */
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .chip { background:#FFFFFF; color:#1C1B19; border:1px solid #E2E0DB; height:26px; box-sizing:border-box; padding:0 1px 0 9px; border-radius:5px;
+           font-size:12px; font-weight:600; letter-spacing:.01em; display:inline-flex; align-items:center; gap:1px; transition:border-color .15s ease; }
+  .chip:hover { border-color:#CFCCC5; }
+  .chip button { background:none; border:0; color:#A8A49C; cursor:pointer; font-size:13px; width:22px; height:22px; padding:0; line-height:1; border-radius:4px;
+                  display:inline-flex; align-items:center; justify-content:center; transition:color .15s ease, background-color .15s ease; }
+  .chip button:hover { color:#B23B34; background:#F8EDEB; }
+  /* 아래 줄: 도움말 · 진행 상태 · 토큰 변경 · 접기 */
+  .mg-foot { display:flex; align-items:center; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid #E2E0DB;
+              transition:margin .22s ease, padding .22s ease, border-color .22s ease; }
+  .mg-sm { height:26px; box-sizing:border-box; background:none; border:1px solid transparent; border-radius:5px; color:#6E6A63; font-size:11.5px; font-weight:500;
+            padding:0 9px; cursor:pointer; flex:none; transition:background-color .15s ease, border-color .15s ease, color .15s ease; }
+  .mg-sm:hover { background:#F2F1EE; color:#1C1B19; }
+  .mg-sm.bd { border-color:#E2E0DB; }
+  #mg-help-btn { margin-left:-9px; }
+  #pat-edit { margin-left:auto; }
+  #mg-help-btn[aria-expanded="true"] { color:#1C1B19; }
+  #mgmt-status { flex:1 1 auto; min-width:0; font-size:12px; line-height:1.45; color:#1C1B19; opacity:1; transition:opacity .25s ease; }
+  #mgmt-status.fade { opacity:0; }
+  #mgmt-status.err { color:#B23B34; }
+  #mgmt-status .btn { padding:1px 8px; font-size:11px; margin-left:4px; }
+  .mg-help { margin-top:8px; padding:10px 14px; background:#FFFFFF; border:1px solid #E2E0DB; border-radius:6px; font-size:12px; color:#6E6A63; }
+  .mg-help ul { margin:0; padding-left:18px; line-height:1.65; }
+  .mg-help li + li { margin-top:2px; }
+  .mg-sum { display:none; font-size:12.5px; font-weight:700; color:#1C1B19; white-space:nowrap; }
   .mg-sum span { color:#6E6A63; font-weight:400; }
-  /* 접은 상태: 요약 한 줄만 */
-  #mgmt-panel.mg-closed .mg-grid, #mgmt-panel.mg-closed details.help, #mgmt-panel.mg-closed #pat-edit { display:none; }
-  #mgmt-panel.mg-closed .mg-foot { margin-top:0; }
+  /* 접은 상태: 요약 한 줄 + 진행 상태 + 펼치기 */
+  #mgmt-panel.mg-closed .mg-body { grid-template-rows:0fr; }
+  #mgmt-panel.mg-closed .mg-body > .mg-grid { visibility:hidden; transition-delay:.22s; }
+  #mgmt-panel.mg-closed .mg-foot { margin-top:0; padding-top:0; border-top-color:transparent; }
+  #mgmt-panel.mg-closed #mg-help-btn, #mgmt-panel.mg-closed #pat-edit, #mgmt-panel.mg-closed .mg-help { display:none; }
   #mgmt-panel.mg-closed .mg-sum { display:inline; }
   #mgmt:has(.mg-closed) { padding-top:8px; padding-bottom:8px; }
+  @media (prefers-reduced-motion:reduce) {
+    #mgmt, #mgmt *, .mg-body, .mg-body > .mg-grid { transition:none !important; }
+  }
   .mg-d { font-size:11px; color:#6E6A63; line-height:1.5; }
-  .chip { background:#FFFFFF; color:#1C1B19; border:1px solid #E2E0DB; padding:2px 2px 2px 9px; border-radius:4px; font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:2px; }
-  .chip button { background:none; border:0; color:#6E6A63; cursor:pointer; font-size:14px; padding:0 6px; line-height:1; }
-  .chip button:hover { color:#B23B34; }
 
   /* 한줄평 */
   .ol-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); gap:6px; }
@@ -119,14 +155,6 @@
   .act-add { color:#2F7254; border-color:#CFE1D5; } .act-rm { color:#B23B34; border-color:#ECCFCB; } .act-re { color:#2C4C9C; border-color:#D2DAEC; }
   .act:disabled { opacity:.45; cursor:default; }
 
-  @media (max-width:1100px) {
-    /* 관심종목 좌측 · 적정가 분석과 수급 분석은 우측에 위아래로 */
-    .mg-grid { grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:0 16px; }
-    .mg:first-child { grid-row:1 / span 2; }
-    .mg + .mg { border-left:0.5px solid #E2E0DB; padding-left:16px; }
-    .mg:nth-child(2) { padding-bottom:12px; }
-    .mg:nth-child(3) { border-top:0.5px solid #E2E0DB; padding-top:12px; }
-  }
   @media (max-width:1024px) {
     .wrap { max-width:100% !important; }
   }
@@ -134,12 +162,16 @@
     header { flex-direction:column; align-items:flex-start; gap:6px; }
     .mg-grid { grid-template-columns:1fr; }
     .mg:first-child { grid-row:auto; }
-    .mg + .mg { border-left:0; padding-left:0; border-top:0.5px solid #E2E0DB; padding-top:12px; margin-top:12px; padding-bottom:0; }
+    .mg + .mg { border-left:0; padding-left:0; border-top:1px solid #E2E0DB; padding-top:12px; margin-top:12px; }
+    .mg:nth-child(2) { padding-bottom:0; }
+    .mg-row input { max-width:none; }
+    .mg-foot { flex-wrap:wrap; }
+    #mgmt-status { order:5; flex-basis:100%; }
+    #mgmt-status:empty { display:none; }
     body { padding:14px !important; font-size:12.5px; }
     h1 { font-size:18px !important; }
-    #mgmt { padding:10px 12px !important; }
+    #mgmt { padding:12px 14px 10px !important; }
     #mgmt input[type="password"] { width:100% !important; max-width:320px; }
-    .mg-row input { width:120px; }
     .ol-list { grid-template-columns:1fr; } .ol { grid-template-columns:84px 1fr; padding:8px 10px; }
     .tbl-wrap { max-height:none; }
     table.dt th, table.dt td { padding:5px 6px; font-size:11px; }
@@ -177,13 +209,13 @@
 
 <div id="mgmt">
   <div id="mgmt-need-token" style="display:none;">
-    <div class="mg-h">관리 <span>— 관심종목·검토 종목 편집과 분석 요청에는 GitHub 토큰이 필요합니다</span></div>
+    <div class="mg-h wrap">관리 <span class="sub">— 관심종목·검토 종목 편집과 분석 요청에는 GitHub 토큰이 필요합니다</span></div>
     <div class="mg-row">
       <input id="pat" type="password" placeholder="github_pat_…" autocomplete="off" style="width:320px;max-width:100%;text-transform:none;">
-      <button id="pat-save" class="btn btn-p">저장</button>
+      <button id="pat-save" class="btn" type="button">저장</button>
       <button id="pat-clear" class="btn">지우기</button>
     </div>
-    <details class="help"><summary>토큰 만드는 법</summary><ul>
+    <details class="help" style="margin-top:10px;"><summary>토큰 만드는 법</summary><ul>
       <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained PAT</a> 생성 — Repository access: <b>Only select repositories → z66g/sma</b></li>
       <li>Permissions: <b>Contents: Read and write</b>, <b>Actions: Read and write</b>, 만료일 설정 (저장소 전체 권한을 주는 Classic PAT 은 권장하지 않음)</li>
       <li>토큰은 이 브라우저의 localStorage 에만 저장되고, 저장소에 커밋되거나 GitHub 외의 곳으로 전송되지 않습니다.</li>
@@ -191,47 +223,46 @@
   </div>
 
   <div id="mgmt-panel" style="display:none;">
-    <div class="mg-grid">
+    <div class="mg-body"><div class="mg-grid">
       <div class="mg">
-        <div class="mg-head">
-          <div class="mg-h">관심종목 <span>— 화~토 오전 자동 수급 분석</span></div>
-          <div class="mg-row">
-            <input id="new-ticker" type="text" placeholder="티커 (예: PLTR)" autocomplete="off">
-            <button id="add-btn" class="btn">추가</button>
-            <button id="run-btn" class="btn">리스트 전체 분석</button>
-          </div>
-        </div>
-        <div id="wl-list" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
-      </div>
-      <div class="mg">
-        <div class="mg-h">적정가 분석 <span>— 관심종목에 넣기 전에</span></div>
+        <div class="mg-h">관심종목 <span class="n" id="wl-n"></span><span class="sub">화~토 오전 자동 수급 분석</span>
+          <button id="run-btn" class="mg-link" type="button" title="관심종목 전체를 지금 수급 분석 (5~10분)">전체 분석</button></div>
         <div class="mg-row">
-          <input id="rv-ticker" type="text" placeholder="티커 (예: NVDA)" autocomplete="off">
-          <button id="rv-btn" class="btn btn-p">분석 요청</button>
+          <input id="new-ticker" type="text" placeholder="티커 (예: PLTR)" autocomplete="off" aria-label="관심종목에 추가할 티커">
+          <button id="add-btn" class="btn" type="button">추가</button>
+        </div>
+        <div id="wl-list" class="chips"></div>
+      </div>
+      <div class="mg">
+        <div class="mg-h">적정가 분석 <span class="sub">관심종목에 넣기 전에</span></div>
+        <div class="mg-row">
+          <input id="rv-ticker" type="text" placeholder="티커 (예: NVDA)" autocomplete="off" aria-label="적정가를 분석할 티커">
+          <button id="rv-btn" class="btn" type="button">분석 요청</button>
         </div>
       </div>
       <div class="mg">
-        <div class="mg-h">수급 분석 <span>— 한 종목 즉시</span></div>
+        <div class="mg-h">수급 분석 <span class="sub">한 종목 즉시</span></div>
         <div class="mg-row">
-          <input id="adhoc-ticker" type="text" placeholder="티커 (예: PLTR)" autocomplete="off">
-          <button id="adhoc-btn" class="btn">개별분석</button>
+          <input id="adhoc-ticker" type="text" placeholder="티커 (예: PLTR)" autocomplete="off" aria-label="수급 분석할 티커">
+          <button id="adhoc-btn" class="btn" type="button">분석 실행</button>
         </div>
       </div>
-    </div>
+    </div></div>
     <div class="mg-foot">
-    <span class="mg-sum">관리 <span id="mg-sum-c"></span></span>
-    <details class="help"><summary>도움말</summary><ul>
+      <span class="mg-sum">관리 <span id="mg-sum-c"></span></span>
+      <button id="mg-help-btn" class="mg-sm" type="button" aria-expanded="false" aria-controls="mg-help">도움말</button>
+      <div id="mgmt-status" role="status" aria-live="polite"></div>
+      <button id="pat-edit" class="mg-sm" type="button">토큰 변경</button>
+      <button id="mg-tgl" class="mg-sm bd" type="button" aria-controls="mgmt-panel">접기</button>
+    </div>
+    <div id="mg-help" class="mg-help" hidden><ul>
       <li><b>관심종목</b> — 화~토 오전(KST)에 직전 미국 정규장 세션을 자동 분석합니다(휴장일 건너뜀). 리서치가 없는 종목을 추가하면 적정가 조사도 바로 시작됩니다.
-        제거할 때 적정가가 있으면 검토 종목으로 옮겨집니다.</li>
+        제거할 때 적정가가 있으면 검토 종목으로 옮겨집니다. '전체 분석'은 관심종목 전체를 지금 다시 분석합니다(5~10분).</li>
       <li><b>적정가 분석</b> — 티커를 검토 종목에 넣고 약 2분 뒤 분석 세션이 시작됩니다. 신규 조사는 보통 20~40분, 재분석은 10~20분 걸리며 끝나면 새로고침했을 때 표에 반영됩니다.
         검토 종목은 매일 수급 분석을 하지 않고, 분석 후 4주까지만 매주 주가·금리를 반영합니다. 채팅 세션에서 "티커 분석해줘"라고 해도 같은 분석이 됩니다.</li>
       <li><b>수급 분석</b> — 관심종목 여부와 상관없이 직전 세션의 3-Layer 리포트를 한 번 만듭니다(1~3분).</li>
       <li><b>표</b> — 종목 열은 가로로 스크롤해도 고정됩니다. 열 제목을 누르면 정렬하고, 한 번 더 누르면 반대로 정렬합니다.</li>
-    </ul></details>
-    <div id="mgmt-status" role="status"></div>
-    <button id="pat-edit" class="btn btn-s" type="button">토큰 변경</button>
-    <button id="mg-tgl" class="tgl" type="button" aria-controls="mgmt-panel">접기</button>
-    </div>
+    </ul></div>
   </div>
 </div>
 
@@ -299,6 +330,6 @@ window.__DB__ = [{"ticker":"ASTS","is_active":true,"latest_date":"2026-12-03","r
 window.__REVIEW__ = [{"ticker":"ANT","status":"FRESH","requested_at":"2026-11-21T05:46:14Z","research_as_of":"2026-11-21","age_days":13,"name":"Anthropic, PBC","price":88.91,"price_date":"2026-11-21","published_at":"2026-11-21T06:14:31Z","fair_value":75.92,"fair_low":14.42,"fair_high":149.23,"fair_upside":-14.61,"fair_verdict":"FAIR","fair_verdict_ko":"적정 범위","fair_unc":"매우 높음","confidence":"LOW","audit":"수정 후 발행","val_url":"tickers/ANT/valuation.html"},{"ticker":"CSCO","status":"FRESH","requested_at":null,"research_as_of":"2026-12-01","age_days":3,"name":"Cisco Systems, Inc.","price":98.13,"price_date":"2026-12-01","published_at":"2026-12-01T04:39:13Z","fair_value":79.65,"fair_low":52.17,"fair_high":105.36,"fair_upside":-18.83,"fair_verdict":"OVERVALUED","fair_verdict_ko":"고평가","fair_unc":"보통","confidence":"MEDIUM","audit":null,"val_url":"tickers/CSCO/valuation.html"},{"ticker":"FCX","status":"FRESH","requested_at":null,"research_as_of":"2026-11-20","age_days":14,"name":"Freeport-McMoRan Inc.","price":45.99,"price_date":"2026-11-20","published_at":"2026-11-20T00:00:00Z","fair_value":30.86,"fair_low":8.81,"fair_high":59.2,"fair_upside":-32.9,"fair_verdict":"OVERVALUED","fair_verdict_ko":"고평가","fair_unc":"높음","confidence":"MEDIUM","audit":null,"val_url":"tickers/FCX/valuation.html"},{"ticker":"HIMS","status":"FRESH","requested_at":null,"research_as_of":"2026-11-19","age_days":15,"name":"Hims \u0026 Hers Health, Inc.","price":14.6,"price_date":"2026-11-20","published_at":"2026-11-20T00:00:00Z","fair_value":18.57,"fair_low":1.47,"fair_high":44.39,"fair_upside":27.18,"fair_verdict":"FAIR","fair_verdict_ko":"적정 범위","fair_unc":"매우 높음","confidence":"MEDIUM","audit":null,"val_url":"tickers/HIMS/valuation.html"},{"ticker":"HOOD","status":"FRESH","requested_at":null,"research_as_of":"2026-12-01","age_days":3,"name":"Robinhood Markets, Inc.","price":69.31,"price_date":"2026-12-01","published_at":"2026-12-01T12:43:58Z","fair_value":78.46,"fair_low":37.13,"fair_high":116.0,"fair_upside":13.2,"fair_verdict":"FAIR","fair_verdict_ko":"적정 범위","fair_unc":"보통","confidence":"MEDIUM","audit":null,"val_url":"tickers/HOOD/valuation.html"},{"ticker":"IBM","status":"FRESH","requested_at":"2026-11-23T01:48:28Z","research_as_of":"2026-11-23","age_days":11,"name":"International Business Machines Corporation","price":224.44,"price_date":"2026-11-23","published_at":"2026-11-23T02:00:58Z","fair_value":230.48,"fair_low":152.3,"fair_high":303.27,"fair_upside":2.69,"fair_verdict":"FAIR","fair_verdict_ko":"적정 범위","fair_unc":"보통","confidence":"MEDIUM","audit":null,"val_url":"tickers/IBM/valuation.html"},{"ticker":"SPCX","status":"FRESH","requested_at":"2026-11-21T03:12:31Z","research_as_of":"2026-11-21","age_days":13,"name":"Space Exploration Technologies Corp.","price":127.79,"price_date":"2026-11-21","published_at":"2026-11-21T03:27:42Z","fair_value":133.38,"fair_low":14.99,"fair_high":282.77,"fair_upside":4.37,"fair_verdict":"FAIR","fair_verdict_ko":"적정 범위","fair_unc":"매우 높음","confidence":"LOW","audit":null,"val_url":"tickers/SPCX/valuation.html"},{"ticker":"TER","status":"FRESH","requested_at":"2026-12-02T23:11:13Z","research_as_of":"2026-12-02","age_days":2,"name":"Teradyne, Inc.","price":241.0,"price_date":"2026-12-02","published_at":"2026-12-02T23:24:27Z","fair_value":166.48,"fair_low":82.65,"fair_high":253.08,"fair_upside":-30.92,"fair_verdict":"DEEP_OVERVALUED","fair_verdict_ko":"크게 고평가","fair_unc":"보통","confidence":"MEDIUM","audit":null,"val_url":"tickers/TER/valuation.html"},{"ticker":"V","status":"FRESH","requested_at":"2026-12-02T06:14:14Z","research_as_of":"2026-12-02","age_days":2,"name":"Visa Inc.","price":424.97,"price_date":"2026-12-02","published_at":"2026-12-02T06:25:38Z","fair_value":396.82,"fair_low":297.6,"fair_high":475.44,"fair_upside":-6.62,"fair_verdict":"FAIR","fair_verdict_ko":"적정 범위","fair_unc":"보통","confidence":"MEDIUM","audit":null,"val_url":"tickers/V/valuation.html"}];
 window.__KO__ = {"ACCUMULATION":"매수 우위","DISTRIBUTION":"매도 우위","NEUTRAL":"중립","AMBIGUOUS":"혼조","SHORT_SQUEEZE_RISK":"숏스퀴즈 위험","DIRECTIONAL_SHORT":"방향성 공매도","MM_HEDGE":"마켓메이커 헤지","SYNTHETIC_HEDGE":"헤지성 공매도","SHORT_COVERING":"숏커버링","PINNING":"가격 고정(핀닝)","GAMMA_SQUEEZE":"감마 스퀴즈","VOLATILITY_EXPANSION":"변동성 확대","HEDGING":"헤지 수요","UPTREND":"상승 추세","DOWNTREND":"하락 추세","RANGE_BOUND":"박스권","BREAKOUT_PENDING":"상단 돌파 시도","BREAKDOWN_PENDING":"하단 이탈 위험","NO_DATA":"데이터 없음","N/A":"해당 없음","CASE_1_MM_DELTA_HEDGE":"① 마켓메이커 헤지","CASE_2_DIRECTIONAL_SHORT":"② 방향성 공매도","CASE_3_SYNTHETIC_HEDGE":"③ 보유 물량 헤지","MIXED":"혼조(판단 보류)","FAVORABLE":"우호","RESTRICTED":"제한","THETA_BURN":"세타 소멸형 횡보","THETA_BURN_BREAKOUT":"횡보 이탈 시작","FINAL_ABSORPTION":"바닥권 물량 흡수","LOW_CTB_PARADOX":"저CTB 역설","GAMMA_SQUEEZE_SETUP":"감마 스퀴즈 조건","OPTION_PINNING":"옵션 핀닝","BINARY_EVENT_PRICED":"이벤트 급변동 반영","DARK_POOL_VOLUME_SPIKE":"다크풀 거래량 급증"};
 </script>
-<script src="app.js?v=6b68375a3b"></script>
+<script src="app.js?v=43f1567499"></script>
 </body>
 </html>

@@ -882,8 +882,10 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
   h2.sec {{ font-size:15px; color:{c['text']}; margin:26px 0 8px; border-bottom:1px solid {c['line']}; padding-bottom:6px; letter-spacing:-0.01em;
             scroll-margin-top:56px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }}
   h2.sec .sub {{ font-size:11px; color:{c['muted']}; font-weight:400; }}
-  .btn {{ padding:5px 12px; background:{c['bg']}; color:{c['text']}; border:1px solid {c['border']}; border-radius:4px; cursor:pointer; font-size:12px; font-weight:600; }}
+  .btn {{ padding:5px 12px; background:{c['bg']}; color:{c['text']}; border:1px solid {c['border']}; border-radius:4px; cursor:pointer; font-size:12px; font-weight:600;
+          transition:background-color .15s ease, border-color .15s ease, color .15s ease; }}
   .btn:hover {{ border-color:{c['line']}; background:{c['card']}; }}
+  .btn:disabled {{ opacity:.5; cursor:default; }}
   .btn-p {{ background:{c['text']}; color:#FFFFFF; border-color:{c['text']}; }}
   .btn-p:hover {{ background:#34322E; border-color:#34322E; }}
   details.help {{ margin-top:12px; font-size:12px; color:{c['muted']}; }}
@@ -891,35 +893,69 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
   details.help ul {{ margin:8px 0 0; padding-left:18px; line-height:1.65; }}
   .tgl {{ margin-left:auto; background:none; border:0.5px solid {c['border']}; border-radius:4px; color:{c['muted']}; font-size:11px; padding:2px 8px; cursor:pointer; }}
 
-  /* 관리 패널 */
-  #mgmt {{ margin-bottom:8px; background:{c['card']}; border:1px solid {c['border']}; border-radius:6px; padding:14px 16px; scroll-margin-top:56px; }}
-  .mg-grid {{ display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1.2fr) minmax(0,1fr); gap:14px; }}
+  /* 관리 패널 — 관심종목 왼쪽, 적정가 분석·수급 분석 오른쪽 위아래 (모든 폭에서 같은 배치, 휴대폰만 한 줄씩) */
+  #mgmt {{ margin-bottom:8px; background:{c['card']}; border:1px solid {c['border']}; border-radius:8px; padding:14px 18px 12px; scroll-margin-top:56px;
+           transition:padding .22s ease; }}
+  .mg-body {{ display:grid; grid-template-rows:1fr; transition:grid-template-rows .22s ease; }}
+  .mg-body > .mg-grid {{ min-height:0; overflow:hidden; padding:3px; margin:-3px; visibility:visible; transition:visibility 0s linear 0s; }}
+  .mg-grid {{ display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:0 20px; }}
   .mg {{ min-width:0; }}
-  .mg + .mg {{ border-left:0.5px solid {c['border']}; padding-left:14px; }}
-  .mg-h {{ font-size:12px; color:{c['text']}; font-weight:700; margin-bottom:8px; }}
-  .mg-h span {{ color:{c['muted']}; font-weight:400; }}
-  .mg-row {{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }}
-  .mg-row input {{ width:140px; text-transform:uppercase; }}
-  .mg-row:last-child {{ margin-bottom:0; }}
-  .mg-head {{ margin-bottom:8px; }}
-  /* 패널 아래 한 줄: 도움말 · 진행 상태 · 토큰 변경 · 접기 */
-  .mg-foot {{ display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; margin-top:12px; }}
-  .mg-foot details.help {{ margin-top:0; }}
-  .mg-foot details.help[open] {{ flex:1 0 100%; }}
-  #mgmt-status {{ flex:1 1 160px; min-width:0; font-size:12px; color:{c['muted']}; }}
-  .mg-foot .btn-s {{ font-size:11px; padding:4px 10px; font-weight:400; color:{c['muted']}; }}
-  .mg-foot .tgl {{ margin-left:0; padding:4px 10px; }}
-  .mg-sum {{ display:none; font-size:12px; font-weight:700; color:{c['text']}; }}
+  .mg:first-child {{ grid-row:1 / span 2; }}
+  .mg + .mg {{ border-left:1px solid {c['border']}; padding-left:20px; }}
+  .mg:nth-child(2) {{ padding-bottom:12px; }}
+  .mg:nth-child(3) {{ border-top:1px solid {c['border']}; padding-top:12px; }}
+  .mg-h {{ display:flex; align-items:center; gap:6px; min-height:24px; margin-bottom:8px; font-size:12.5px; color:{c['text']}; font-weight:700; white-space:nowrap; }}
+  .mg-h .sub {{ min-width:0; overflow:hidden; text-overflow:ellipsis; color:{c['muted']}; font-weight:400; font-size:11.5px; }}
+  .mg-h.wrap {{ display:block; white-space:normal; line-height:1.5; }}
+  .mg-h .n {{ background:{c['panel']}; color:{c['muted']}; font-size:11px; font-weight:600; padding:1px 7px; border-radius:10px; font-variant-numeric:tabular-nums; }}
+  .mg-h .n:empty {{ display:none; }}
+  .mg-link {{ margin-left:auto; flex:none; background:none; border:0; color:{c['info']}; font-size:11.5px; font-weight:600; padding:3px 6px; border-radius:4px; cursor:pointer;
+              transition:background-color .15s ease; }}
+  .mg-link:hover {{ background:{c['alert_blue']}; }}
+  .mg-row {{ display:flex; gap:6px; align-items:center; }}
+  .mg-row input {{ flex:1 1 auto; min-width:0; max-width:220px; height:32px; box-sizing:border-box; border:1px solid {c['border']}; border-radius:5px;
+                   text-transform:uppercase; transition:border-color .15s ease, box-shadow .15s ease; }}
+  .mg-row input::placeholder {{ text-transform:none; color:#A8A49C; }}
+  #mgmt input:focus {{ outline:none; border-color:#A8A49C; box-shadow:0 0 0 3px {c['alert_blue']}; }}
+  .mg-row .btn {{ height:32px; flex:none; min-width:76px; border-radius:5px; }}
+  /* 관심종목 칩 */
+  .chips {{ display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }}
+  .chip {{ background:{c['bg']}; color:{c['text']}; border:1px solid {c['border']}; height:26px; box-sizing:border-box; padding:0 1px 0 9px; border-radius:5px;
+           font-size:12px; font-weight:600; letter-spacing:.01em; display:inline-flex; align-items:center; gap:1px; transition:border-color .15s ease; }}
+  .chip:hover {{ border-color:{c['line']}; }}
+  .chip button {{ background:none; border:0; color:#A8A49C; cursor:pointer; font-size:13px; width:22px; height:22px; padding:0; line-height:1; border-radius:4px;
+                  display:inline-flex; align-items:center; justify-content:center; transition:color .15s ease, background-color .15s ease; }}
+  .chip button:hover {{ color:{c['bear']}; background:{c['alert_red']}; }}
+  /* 아래 줄: 도움말 · 진행 상태 · 토큰 변경 · 접기 */
+  .mg-foot {{ display:flex; align-items:center; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid {c['border']};
+              transition:margin .22s ease, padding .22s ease, border-color .22s ease; }}
+  .mg-sm {{ height:26px; box-sizing:border-box; background:none; border:1px solid transparent; border-radius:5px; color:{c['muted']}; font-size:11.5px; font-weight:500;
+            padding:0 9px; cursor:pointer; flex:none; transition:background-color .15s ease, border-color .15s ease, color .15s ease; }}
+  .mg-sm:hover {{ background:{c['panel']}; color:{c['text']}; }}
+  .mg-sm.bd {{ border-color:{c['border']}; }}
+  #mg-help-btn {{ margin-left:-9px; }}
+  #pat-edit {{ margin-left:auto; }}
+  #mg-help-btn[aria-expanded="true"] {{ color:{c['text']}; }}
+  #mgmt-status {{ flex:1 1 auto; min-width:0; font-size:12px; line-height:1.45; color:{c['text']}; opacity:1; transition:opacity .25s ease; }}
+  #mgmt-status.fade {{ opacity:0; }}
+  #mgmt-status.err {{ color:{c['bear']}; }}
+  #mgmt-status .btn {{ padding:1px 8px; font-size:11px; margin-left:4px; }}
+  .mg-help {{ margin-top:8px; padding:10px 14px; background:{c['bg']}; border:1px solid {c['border']}; border-radius:6px; font-size:12px; color:{c['muted']}; }}
+  .mg-help ul {{ margin:0; padding-left:18px; line-height:1.65; }}
+  .mg-help li + li {{ margin-top:2px; }}
+  .mg-sum {{ display:none; font-size:12.5px; font-weight:700; color:{c['text']}; white-space:nowrap; }}
   .mg-sum span {{ color:{c['muted']}; font-weight:400; }}
-  /* 접은 상태: 요약 한 줄만 */
-  #mgmt-panel.mg-closed .mg-grid, #mgmt-panel.mg-closed details.help, #mgmt-panel.mg-closed #pat-edit {{ display:none; }}
-  #mgmt-panel.mg-closed .mg-foot {{ margin-top:0; }}
+  /* 접은 상태: 요약 한 줄 + 진행 상태 + 펼치기 */
+  #mgmt-panel.mg-closed .mg-body {{ grid-template-rows:0fr; }}
+  #mgmt-panel.mg-closed .mg-body > .mg-grid {{ visibility:hidden; transition-delay:.22s; }}
+  #mgmt-panel.mg-closed .mg-foot {{ margin-top:0; padding-top:0; border-top-color:transparent; }}
+  #mgmt-panel.mg-closed #mg-help-btn, #mgmt-panel.mg-closed #pat-edit, #mgmt-panel.mg-closed .mg-help {{ display:none; }}
   #mgmt-panel.mg-closed .mg-sum {{ display:inline; }}
   #mgmt:has(.mg-closed) {{ padding-top:8px; padding-bottom:8px; }}
+  @media (prefers-reduced-motion:reduce) {{
+    #mgmt, #mgmt *, .mg-body, .mg-body > .mg-grid {{ transition:none !important; }}
+  }}
   .mg-d {{ font-size:11px; color:{c['muted']}; line-height:1.5; }}
-  .chip {{ background:{c['bg']}; color:{c['text']}; border:1px solid {c['border']}; padding:2px 2px 2px 9px; border-radius:4px; font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:2px; }}
-  .chip button {{ background:none; border:0; color:{c['muted']}; cursor:pointer; font-size:14px; padding:0 6px; line-height:1; }}
-  .chip button:hover {{ color:{c['bear']}; }}
 
   /* 한줄평 */
   .ol-list {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); gap:6px; }}
@@ -969,14 +1005,6 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
   .act-add {{ color:{c['bull']}; border-color:{c['edge_green']}; }} .act-rm {{ color:{c['bear']}; border-color:{c['edge_red']}; }} .act-re {{ color:{c['info']}; border-color:{c['edge_blue']}; }}
   .act:disabled {{ opacity:.45; cursor:default; }}
 
-  @media (max-width:1100px) {{
-    /* 관심종목 좌측 · 적정가 분석과 수급 분석은 우측에 위아래로 */
-    .mg-grid {{ grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:0 16px; }}
-    .mg:first-child {{ grid-row:1 / span 2; }}
-    .mg + .mg {{ border-left:0.5px solid {c['border']}; padding-left:16px; }}
-    .mg:nth-child(2) {{ padding-bottom:12px; }}
-    .mg:nth-child(3) {{ border-top:0.5px solid {c['border']}; padding-top:12px; }}
-  }}
   @media (max-width:1024px) {{
     .wrap {{ max-width:100% !important; }}
   }}
@@ -984,12 +1012,16 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
     header {{ flex-direction:column; align-items:flex-start; gap:6px; }}
     .mg-grid {{ grid-template-columns:1fr; }}
     .mg:first-child {{ grid-row:auto; }}
-    .mg + .mg {{ border-left:0; padding-left:0; border-top:0.5px solid {c['border']}; padding-top:12px; margin-top:12px; padding-bottom:0; }}
+    .mg + .mg {{ border-left:0; padding-left:0; border-top:1px solid {c['border']}; padding-top:12px; margin-top:12px; }}
+    .mg:nth-child(2) {{ padding-bottom:0; }}
+    .mg-row input {{ max-width:none; }}
+    .mg-foot {{ flex-wrap:wrap; }}
+    #mgmt-status {{ order:5; flex-basis:100%; }}
+    #mgmt-status:empty {{ display:none; }}
     body {{ padding:14px !important; font-size:12.5px; }}
     h1 {{ font-size:18px !important; }}
-    #mgmt {{ padding:10px 12px !important; }}
+    #mgmt {{ padding:12px 14px 10px !important; }}
     #mgmt input[type="password"] {{ width:100% !important; max-width:320px; }}
-    .mg-row input {{ width:120px; }}
     .ol-list {{ grid-template-columns:1fr; }} .ol {{ grid-template-columns:84px 1fr; padding:8px 10px; }}
     .tbl-wrap {{ max-height:none; }}
     table.dt th, table.dt td {{ padding:5px 6px; font-size:11px; }}
@@ -1027,13 +1059,13 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
 
 <div id="mgmt">
   <div id="mgmt-need-token" style="display:none;">
-    <div class="mg-h">관리 <span>— 관심종목·검토 종목 편집과 분석 요청에는 GitHub 토큰이 필요합니다</span></div>
+    <div class="mg-h wrap">관리 <span class="sub">— 관심종목·검토 종목 편집과 분석 요청에는 GitHub 토큰이 필요합니다</span></div>
     <div class="mg-row">
       <input id="pat" type="password" placeholder="github_pat_…" autocomplete="off" style="width:320px;max-width:100%;text-transform:none;">
-      <button id="pat-save" class="btn btn-p">저장</button>
+      <button id="pat-save" class="btn" type="button">저장</button>
       <button id="pat-clear" class="btn">지우기</button>
     </div>
-    <details class="help"><summary>토큰 만드는 법</summary><ul>
+    <details class="help" style="margin-top:10px;"><summary>토큰 만드는 법</summary><ul>
       <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained PAT</a> 생성 — Repository access: <b>Only select repositories → z66g/sma</b></li>
       <li>Permissions: <b>Contents: Read and write</b>, <b>Actions: Read and write</b>, 만료일 설정 (저장소 전체 권한을 주는 Classic PAT 은 권장하지 않음)</li>
       <li>토큰은 이 브라우저의 localStorage 에만 저장되고, 저장소에 커밋되거나 GitHub 외의 곳으로 전송되지 않습니다.</li>
@@ -1041,47 +1073,46 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
   </div>
 
   <div id="mgmt-panel" style="display:none;">
-    <div class="mg-grid">
+    <div class="mg-body"><div class="mg-grid">
       <div class="mg">
-        <div class="mg-head">
-          <div class="mg-h">관심종목 <span>— 화~토 오전 자동 수급 분석</span></div>
-          <div class="mg-row">
-            <input id="new-ticker" type="text" placeholder="티커 (예: PLTR)" autocomplete="off">
-            <button id="add-btn" class="btn">추가</button>
-            <button id="run-btn" class="btn">리스트 전체 분석</button>
-          </div>
-        </div>
-        <div id="wl-list" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
-      </div>
-      <div class="mg">
-        <div class="mg-h">적정가 분석 <span>— 관심종목에 넣기 전에</span></div>
+        <div class="mg-h">관심종목 <span class="n" id="wl-n"></span><span class="sub">화~토 오전 자동 수급 분석</span>
+          <button id="run-btn" class="mg-link" type="button" title="관심종목 전체를 지금 수급 분석 (5~10분)">전체 분석</button></div>
         <div class="mg-row">
-          <input id="rv-ticker" type="text" placeholder="티커 (예: NVDA)" autocomplete="off">
-          <button id="rv-btn" class="btn btn-p">분석 요청</button>
+          <input id="new-ticker" type="text" placeholder="티커 (예: PLTR)" autocomplete="off" aria-label="관심종목에 추가할 티커">
+          <button id="add-btn" class="btn" type="button">추가</button>
+        </div>
+        <div id="wl-list" class="chips"></div>
+      </div>
+      <div class="mg">
+        <div class="mg-h">적정가 분석 <span class="sub">관심종목에 넣기 전에</span></div>
+        <div class="mg-row">
+          <input id="rv-ticker" type="text" placeholder="티커 (예: NVDA)" autocomplete="off" aria-label="적정가를 분석할 티커">
+          <button id="rv-btn" class="btn" type="button">분석 요청</button>
         </div>
       </div>
       <div class="mg">
-        <div class="mg-h">수급 분석 <span>— 한 종목 즉시</span></div>
+        <div class="mg-h">수급 분석 <span class="sub">한 종목 즉시</span></div>
         <div class="mg-row">
-          <input id="adhoc-ticker" type="text" placeholder="티커 (예: PLTR)" autocomplete="off">
-          <button id="adhoc-btn" class="btn">개별분석</button>
+          <input id="adhoc-ticker" type="text" placeholder="티커 (예: PLTR)" autocomplete="off" aria-label="수급 분석할 티커">
+          <button id="adhoc-btn" class="btn" type="button">분석 실행</button>
         </div>
       </div>
-    </div>
+    </div></div>
     <div class="mg-foot">
-    <span class="mg-sum">관리 <span id="mg-sum-c"></span></span>
-    <details class="help"><summary>도움말</summary><ul>
+      <span class="mg-sum">관리 <span id="mg-sum-c"></span></span>
+      <button id="mg-help-btn" class="mg-sm" type="button" aria-expanded="false" aria-controls="mg-help">도움말</button>
+      <div id="mgmt-status" role="status" aria-live="polite"></div>
+      <button id="pat-edit" class="mg-sm" type="button">토큰 변경</button>
+      <button id="mg-tgl" class="mg-sm bd" type="button" aria-controls="mgmt-panel">접기</button>
+    </div>
+    <div id="mg-help" class="mg-help" hidden><ul>
       <li><b>관심종목</b> — 화~토 오전(KST)에 직전 미국 정규장 세션을 자동 분석합니다(휴장일 건너뜀). 리서치가 없는 종목을 추가하면 적정가 조사도 바로 시작됩니다.
-        제거할 때 적정가가 있으면 검토 종목으로 옮겨집니다.</li>
+        제거할 때 적정가가 있으면 검토 종목으로 옮겨집니다. '전체 분석'은 관심종목 전체를 지금 다시 분석합니다(5~10분).</li>
       <li><b>적정가 분석</b> — 티커를 검토 종목에 넣고 약 2분 뒤 분석 세션이 시작됩니다. 신규 조사는 보통 20~40분, 재분석은 10~20분 걸리며 끝나면 새로고침했을 때 표에 반영됩니다.
         검토 종목은 매일 수급 분석을 하지 않고, 분석 후 4주까지만 매주 주가·금리를 반영합니다. 채팅 세션에서 "티커 분석해줘"라고 해도 같은 분석이 됩니다.</li>
       <li><b>수급 분석</b> — 관심종목 여부와 상관없이 직전 세션의 3-Layer 리포트를 한 번 만듭니다(1~3분).</li>
       <li><b>표</b> — 종목 열은 가로로 스크롤해도 고정됩니다. 열 제목을 누르면 정렬하고, 한 번 더 누르면 반대로 정렬합니다.</li>
-    </ul></details>
-    <div id="mgmt-status" role="status"></div>
-    <button id="pat-edit" class="btn btn-s" type="button">토큰 변경</button>
-    <button id="mg-tgl" class="tgl" type="button" aria-controls="mgmt-panel">접기</button>
-    </div>
+    </ul></div>
   </div>
 </div>
 
@@ -1434,18 +1465,36 @@ function applyMg() {
 }
 if (mgTgl) mgTgl.addEventListener('click', () => { lsGet('sma_mgmt_closed') === '1' ? lsDel('sma_mgmt_closed') : lsSet('sma_mgmt_closed', '1'); applyMg(); });
 applyMg();
+const helpBtn = $('mg-help-btn'), helpBox = $('mg-help');
+if (helpBtn && helpBox) helpBtn.addEventListener('click', () => {
+  const open = helpBox.hidden;
+  helpBox.hidden = !open;
+  helpBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
 function showPanel(hasToken) {
   mgmtNeedToken.style.display = hasToken ? 'none' : 'block';
   mgmtPanel.style.display     = hasToken ? 'block' : 'none';
 }
+// 상태 줄: 진행 중(…로 끝남)·오류는 남기고, 완료 안내는 잠시 보였다가 사라진다
+let statusTimer = null;
+function showStatus(fill, isError, ttl) {
+  clearTimeout(statusTimer);
+  statusEl.classList.remove('fade');
+  statusEl.classList.toggle('err', !!isError);
+  fill();
+  if (ttl > 0) statusTimer = setTimeout(() => {
+    statusEl.classList.add('fade');
+    statusTimer = setTimeout(() => { statusEl.textContent = ''; statusEl.classList.remove('fade', 'err'); }, 260);
+  }, ttl);
+}
 function setStatus(msg, isError) {
-  statusEl.textContent = msg || '';
-  statusEl.style.color = isError ? '#B23B34' : '#6E6A63';
+  const m = msg || '';
+  const ttl = (!m || isError || /(\.\.\.|…)$/.test(m)) ? 0 : 7000;
+  showStatus(() => { statusEl.textContent = m; }, isError, ttl);
 }
 // 신뢰된 HTML 조각 전용 — 호출부에서 모든 동적 값을 esc() 해야 함
-function setStatusHTML(html, isError) {
-  statusEl.innerHTML = html || '';
-  statusEl.style.color = isError ? '#B23B34' : '#6E6A63';
+function setStatusHTML(html, isError, ttl) {
+  showStatus(() => { statusEl.innerHTML = html || ''; }, isError, ttl || 0);
 }
 function needPAT() {
   if (getPAT()) return false;
@@ -1492,7 +1541,7 @@ function parseReview(text) {
 }
 
 async function loadTickers() {
-  setStatus('tickers.txt 로드 중...');
+  setStatus('관심종목 불러오는 중…');
   const j = await gh(`/repos/${REPO}/contents/tickers.txt?ref=main&_=${Date.now()}`);
   txtSha = j.sha;
   ticksCache = parseTickers(b64decode(j.content));
@@ -1504,7 +1553,7 @@ async function loadTickers() {
   }
   renderWL();
   if (flipped > 0) render();
-  setStatus(`관심종목 ${ticksCache.length}개 · last commit ${String(j.sha).slice(0,7)}` + (flipped ? ` · ${flipped}개 행 동기화` : ''));
+  setStatus('');
 }
 async function loadReview() {
   try {
@@ -1527,6 +1576,7 @@ function syncReviewRows() {
 }
 
 function renderWL() {
+  const n = $('wl-n'); if (n) n.textContent = ticksCache.length ? String(ticksCache.length) : '';
   if (!ticksCache.length) {
     wlList.innerHTML = '<span class="muted" style="font-size:11px;">관심종목 없음</span>';
     return;
@@ -1558,16 +1608,15 @@ function buildReviewContent() {
 }
 
 async function commitTickers(message) {
-  setStatus('커밋 중...');
+  setStatus('저장 중…');
   const j = await gh(`/repos/${REPO}/contents/tickers.txt`, {
     method: 'PUT',
     body: JSON.stringify({ message, content: b64encode(buildFileContent()), sha: txtSha })
   });
   txtSha = j.content.sha;
-  setStatus(`커밋 완료: ${message} (${String(txtSha).slice(0,7)})`);
 }
 async function commitReview(message) {
-  setStatus('커밋 중...');
+  setStatus('저장 중…');
   const body = { message, content: b64encode(buildReviewContent()) };
   if (reviewSha) body.sha = reviewSha;
   const j = await gh(`/repos/${REPO}/contents/review.txt`, { method: 'PUT', body: JSON.stringify(body) });
@@ -1666,7 +1715,7 @@ async function requestAnalysis(t, again) {
   render();
   setStatusHTML(`${esc(t)} ${again ? '재분석' : '적정가 분석'} 요청 — 약 2분 뒤 분석 세션이 시작됩니다. `
     + `${again ? '갱신은 보통 10~20분' : '신규 조사는 보통 20~40분'} 걸리고, 끝나면 새로고침했을 때 '검토 종목' 표에 반영됩니다. `
-    + `<a href="https://github.com/${REPO}/actions/workflows/valuation-on-add.yml" target="_blank" rel="noopener">호출 기록</a>`);
+    + `<a href="https://github.com/${REPO}/actions/workflows/valuation-on-add.yml" target="_blank" rel="noopener">호출 기록</a>`, false, 20000);
   return true;
 }
 async function requestFromInput() {
@@ -1703,7 +1752,7 @@ async function dispatchWorkflow(inputs) {
 async function pollRun(dispatchTime, label, timeoutMs) {
   const deadline = Date.now() + (timeoutMs || 15 * 60 * 1000);
   let runId = null, runUrl = null;
-  setStatus(`${label}: 워크플로우 등록 대기 중...`);
+  setStatus(`${label}: 실행 대기 중…`);
   while (!runId && Date.now() < deadline) {
     await new Promise(r => setTimeout(r, 4000));
     try {
@@ -1723,12 +1772,12 @@ async function pollRun(dispatchTime, label, timeoutMs) {
         ? (r.conclusion === 'success' ? '완료' : `실패 (${r.conclusion})`)
         : r.status;
       setStatusHTML(
-        `${esc(label)}: ${esc(statusStr)} · ${elapsed}s 경과`
-        + (safeUrl ? ` · <a href="${esc(safeUrl)}" target="_blank" rel="noopener" ">Actions 보기</a>` : '')
+        `${esc(label)}: ${esc(statusStr)} · ${elapsed}초 경과`
+        + (safeUrl ? ` · <a href="${esc(safeUrl)}" target="_blank" rel="noopener">Actions 보기</a>` : '')
         + (r.status === 'completed' && r.conclusion === 'success'
-           ? ` · <button id="reload-btn" class="btn" style="padding:1px 8px;font-size:11px;">새로고침</button>`
+           ? ` <button id="reload-btn" class="btn" type="button">새로고침</button>`
            : '')
-      );
+      , r.status === 'completed' && r.conclusion !== 'success');
       const rb = document.getElementById('reload-btn');
       if (rb) rb.addEventListener('click', () => location.reload());
       if (r.status === 'completed') return r;
@@ -1748,7 +1797,7 @@ async function runWorkflow(singleTicker) {
   if (!confirm(msg)) return;
   try {
     const t0 = await dispatchWorkflow(inputs);
-    setStatus(`${label}: dispatch 완료, 상태 추적 중...`);
+    setStatus(`${label}: 시작됨, 진행 상황 확인 중…`);
     await pollRun(t0, label);
   } catch (e) {
     setStatus('실패: ' + e.message, true);
