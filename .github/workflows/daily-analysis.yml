@@ -161,6 +161,8 @@ jobs:
             [ -n "$(echo ${FAILED} | xargs)" ] && echo "- 실패: $(echo ${FAILED} | xargs)"
           } >> "$GITHUB_STEP_SUMMARY"
 
+          # 히스토리 종목(매일 분석하지 않는 종목)의 직전 세션 종가 → 대시보드 히스토리 표의 현재가
+          timeout 180 python3 tools/history_quotes.py --date "${DATE}" || echo "::warning::history_quotes failed — 히스토리 현재가는 직전 값 유지"
           python3 build_index.py || { echo "::error::build_index.py failed"; exit 1; }
 
           if [ -z "${PRODUCED}" ]; then

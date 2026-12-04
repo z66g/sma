@@ -126,6 +126,22 @@ function rowHTML(r, mode) {
   </tr>`;
 }
 
+// ── 히스토리: 매일 분석하지 않는 종목 — 현재가(직전 세션 종가) · 적정가 · 마지막 분석일만 ──
+const HCOLS = 6;
+function historyRowHTML(r) {
+  const t = esc(r.ticker), tq = encodeURIComponent(r.ticker);
+  const url = safePath(r.report_url);
+  const dateCell = url ? `<a href="${esc(url)}">${esc(r.latest_date)}</a>` : esc(r.latest_date || 'N/A');
+  return `<tr>
+    ${tickerCell(r.ticker, 'tickers/' + tq + '/', r.name, '')}
+    <td class="gs" title="${esc(r.price_date ? r.price_date + ' 종가' : '')}">${fmtDol(r.price)}</td>
+    <td>${fairCell(r)}</td>
+    <td>${upsideCell(r)}</td>
+    <td class="gs">${dateCell}</td>
+    <td><button class="act act-add add-wl-btn" data-t="${t}" title="관심종목에 추가">＋</button></td>
+  </tr>`;
+}
+
 // ── 검토 종목 ──
 const ST = { PENDING: ['분석 대기', 'q-mid'], FRESH: ['완료', 'q-good'], EXPIRED: ['오래됨', 'pill-N'] };
 function ts(s) { const d = s ? new Date(String(s).length === 10 ? s + 'T00:00:00Z' : s) : null; return d && !isNaN(d) ? d : null; }
@@ -234,8 +250,8 @@ function render() {
     ? sorted(active, 'tbl-active').map(r => rowHTML(r, 'active')).join('')
     : `<tr><td colspan="${COLS}" class="empty">관심종목이 없습니다. 위 관리 패널에서 추가하세요.</td></tr>`;
   bodyArchive.innerHTML = archive.length
-    ? sorted(archive, 'tbl-archive').map(r => rowHTML(r, 'archive')).join('')
-    : `<tr><td colspan="${COLS}" class="empty">아카이브 비어있음.</td></tr>`;
+    ? sorted(archive, 'tbl-archive').map(historyRowHTML).join('')
+    : `<tr><td colspan="${HCOLS}" class="empty">히스토리가 비어 있습니다.</td></tr>`;
   bodyReview.innerHTML = rv.length
     ? sorted(rv, 'tbl-review').map(reviewRowHTML).join('')
     : `<tr><td colspan="${RCOLS}" class="empty">검토 종목이 없습니다. 관리 패널의 '적정가 분석'에 티커를 넣거나, 채팅 세션에서 "티커 분석해줘"라고 요청하세요.</td></tr>`;

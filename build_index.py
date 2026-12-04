@@ -676,8 +676,23 @@ def load_watchlist() -> set:
     return out
 
 
-def summarize(t: str, series: list, watchlist: set) -> dict:
+def history_quotes() -> dict:
+    """히스토리 종목의 직전 세션 종가 (tools/history_quotes.py 가 데일리 실행 때 갱신). 없으면 빈 dict."""
+    try:
+        q = json.loads((ROOT / "state" / "history_quotes.json").read_text(encoding="utf-8")).get("quotes") or {}
+        return q if isinstance(q, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def summarize(t: str, series: list, watchlist: set, quotes: Optional[dict] = None) -> dict:
     latest = series[-1]
+    price, price_date = _num(latest.get("price")), latest.get("date")
+    if t not in watchlist:
+        # 히스토리 종목은 매일 분석하지 않는다 → 표의 현재가는 따로 받아 둔 직전 세션 종가 (마지막 분석일보다 최신일 때만)
+        q = (quotes or {}).get(t) or {}
+        if _num(q.get("close")) and str(q.get("date") or "") >= str(price_date or ""):
+            price, price_date = _num(q.get("close")), q.get("date")
     sc = latest.get("scenarios") or {}
     l1, l2, l3 = latest.get("l1") or {}, latest.get("l2") or {}, latest.get("l3") or {}
     top = top_scenario(sc)
@@ -690,7 +705,8 @@ def summarize(t: str, series: list, watchlist: set) -> dict:
         "latest_date": latest.get("date"),
         "report_url": latest.get("report_url"),
         "legacy": bool(latest.get("legacy")),
-        "price": _num(latest.get("price")),
+        "price": price,
+        "price_date": price_date,
         "scenario": top[0] if top else None,
         "scenario_pct": top[1] if top else None,
         "stance": (latest.get("stance") or {}).get("code"),            # 행동 분류: ACCUMULATE / REDUCE / WAIT
@@ -719,7 +735,7 @@ def summarize(t: str, series: list, watchlist: set) -> dict:
         "headline": headline if isinstance(headline, str) else None,
         "one_liner": latest.get("one_liner") if isinstance(latest.get("one_liner"), str) else None,
         "report_count": len(series),
-        **_valuation_summary(t, latest),
+        **_valuation_summary(t, {**latest, "price": price, "date": price_date}),
     }
 
 
@@ -824,7 +840,8 @@ REVIEW_HEAD = """<thead><tr class="cols1">
 def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
     """HTML + app.js 생성. watchlist 티커는 '관심종목', review.txt 는 '검토 종목', 그 외 과거 데이터는 '히스토리'."""
     watchlist = watchlist or set()
-    summary = [summarize(t, s, watchlist) for t, s in sorted(db.items()) if s]
+    quotes = history_quotes()
+    summary = [summarize(t, s, watchlist, quotes) for t, s in sorted(db.items()) if s]
     review = review_rows(watchlist)
     latest_session = max((r["latest_date"] for r in summary if r["latest_date"]), default="N/A")
     meta = f"최신 세션 {latest_session} (미국 정규장, ET) · {len(summary)}개 종목"
@@ -918,6 +935,8 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
   table.dt thead th {{ position:sticky; top:0; z-index:2; background:#F7F6F3; color:{c['muted']}; font-weight:600; }}
   table.dt thead tr.grp th {{ box-sizing:border-box; height:28px; padding:0 8px; font-size:10.5px; letter-spacing:.04em; text-align:center; color:#8A857C; font-weight:600; }}
   table.dt thead tr.cols th {{ top:28px; }}
+  table.dt-hist thead tr.cols th {{ top:0; }}
+  .tbl-wrap.hist {{ max-width:760px; }}
   table.dt tbody tr {{ background:{c['bg']}; }}
   table.dt tbody tr:nth-child(even) {{ background:{c['card']}; }}
   table.dt tbody tr:hover {{ background:#F1F3F7; }}
@@ -950,12 +969,12 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
   .act:disabled {{ opacity:.45; cursor:default; }}
 
   @media (max-width:1100px) {{
-    .mg-grid {{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px 16px; }}
-    .mg:first-child {{ grid-column:1 / -1; border-bottom:0.5px solid {c['border']}; padding-bottom:12px; }}
-    .mg + .mg {{ border-left:0; padding-left:0; }}
-    .mg:nth-child(3) {{ border-left:0.5px solid {c['border']}; padding-left:16px; }}
-    .mg-head {{ display:flex; align-items:center; justify-content:space-between; gap:8px 12px; flex-wrap:wrap; margin-bottom:8px; }}
-    .mg-head .mg-h, .mg-head .mg-row {{ margin-bottom:0; }}
+    /* 관심종목 좌측 · 적정가 분석과 수급 분석은 우측에 위아래로 */
+    .mg-grid {{ grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:0 16px; }}
+    .mg:first-child {{ grid-row:1 / span 2; }}
+    .mg + .mg {{ border-left:0.5px solid {c['border']}; padding-left:16px; }}
+    .mg:nth-child(2) {{ padding-bottom:12px; }}
+    .mg:nth-child(3) {{ border-top:0.5px solid {c['border']}; padding-top:12px; }}
   }}
   @media (max-width:1024px) {{
     .wrap {{ max-width:100% !important; }}
@@ -963,7 +982,8 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
   @media (max-width:720px) {{
     header {{ flex-direction:column; align-items:flex-start; gap:6px; }}
     .mg-grid {{ grid-template-columns:1fr; }}
-    .mg:nth-child(3) {{ border-left:0; padding-left:0; border-top:0.5px solid {c['border']}; padding-top:12px; }}
+    .mg:first-child {{ grid-row:auto; }}
+    .mg + .mg {{ border-left:0; padding-left:0; border-top:0.5px solid {c['border']}; padding-top:12px; margin-top:12px; padding-bottom:0; }}
     body {{ padding:14px !important; font-size:12.5px; }}
     h1 {{ font-size:18px !important; }}
     #mgmt {{ padding:10px 12px !important; }}
@@ -1084,10 +1104,17 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
 </div>
 
 <details id="archive-wrap" style="margin-top:24px;">
-<summary id="sec-archive" style="cursor:pointer;font-size:15px;font-weight:700;color:{c['muted']};border-bottom:1px solid {c['line']};padding-bottom:6px;scroll-margin-top:56px;">히스토리 (Archive) <span id="archive-count" style="font-size:11px;font-weight:400;"></span></summary>
-<div class="tbl-wrap" style="margin-top:8px;">
-<table id="tbl-archive" class="dt">
-  {TABLE_HEAD}
+<summary id="sec-archive" style="cursor:pointer;font-size:15px;font-weight:700;color:{c['muted']};border-bottom:1px solid {c['line']};padding-bottom:6px;scroll-margin-top:56px;">히스토리 <span id="archive-count" style="font-size:11px;font-weight:400;"></span> <span style="font-size:11px;font-weight:400;">— 매일 분석하지 않는 종목 · 현재가는 직전 세션 종가</span></summary>
+<div class="tbl-wrap hist" style="margin-top:8px;">
+<table id="tbl-archive" class="dt dt-hist">
+  <thead><tr class="cols">
+    <th class="stk" data-sort="ticker">종목</th>
+    <th class="gs" data-sort="price" title="직전 미국 정규장 종가">현재가</th>
+    <th data-sort="fair_value" title="리서치 기반 펀더멘털 적정가 (Valuation Desk)">적정가</th>
+    <th data-sort="fair_upside" title="현재가 대비 적정가 괴리">괴리</th>
+    <th class="gs" data-sort="latest_date" title="마지막 수급 분석 세션 — 누르면 그 리포트로 이동">마지막 분석일</th>
+    <th></th>
+  </tr></thead>
   <tbody id="tbody-archive"></tbody>
 </table>
 </div>
@@ -1233,6 +1260,22 @@ function rowHTML(r, mode) {
   </tr>`;
 }
 
+// ── 히스토리: 매일 분석하지 않는 종목 — 현재가(직전 세션 종가) · 적정가 · 마지막 분석일만 ──
+const HCOLS = 6;
+function historyRowHTML(r) {
+  const t = esc(r.ticker), tq = encodeURIComponent(r.ticker);
+  const url = safePath(r.report_url);
+  const dateCell = url ? `<a href="${esc(url)}">${esc(r.latest_date)}</a>` : esc(r.latest_date || 'N/A');
+  return `<tr>
+    ${tickerCell(r.ticker, 'tickers/' + tq + '/', r.name, '')}
+    <td class="gs" title="${esc(r.price_date ? r.price_date + ' 종가' : '')}">${fmtDol(r.price)}</td>
+    <td>${fairCell(r)}</td>
+    <td>${upsideCell(r)}</td>
+    <td class="gs">${dateCell}</td>
+    <td><button class="act act-add add-wl-btn" data-t="${t}" title="관심종목에 추가">＋</button></td>
+  </tr>`;
+}
+
 // ── 검토 종목 ──
 const ST = { PENDING: ['분석 대기', 'q-mid'], FRESH: ['완료', 'q-good'], EXPIRED: ['오래됨', 'pill-N'] };
 function ts(s) { const d = s ? new Date(String(s).length === 10 ? s + 'T00:00:00Z' : s) : null; return d && !isNaN(d) ? d : null; }
@@ -1341,8 +1384,8 @@ function render() {
     ? sorted(active, 'tbl-active').map(r => rowHTML(r, 'active')).join('')
     : `<tr><td colspan="${COLS}" class="empty">관심종목이 없습니다. 위 관리 패널에서 추가하세요.</td></tr>`;
   bodyArchive.innerHTML = archive.length
-    ? sorted(archive, 'tbl-archive').map(r => rowHTML(r, 'archive')).join('')
-    : `<tr><td colspan="${COLS}" class="empty">아카이브 비어있음.</td></tr>`;
+    ? sorted(archive, 'tbl-archive').map(historyRowHTML).join('')
+    : `<tr><td colspan="${HCOLS}" class="empty">히스토리가 비어 있습니다.</td></tr>`;
   bodyReview.innerHTML = rv.length
     ? sorted(rv, 'tbl-review').map(reviewRowHTML).join('')
     : `<tr><td colspan="${RCOLS}" class="empty">검토 종목이 없습니다. 관리 패널의 '적정가 분석'에 티커를 넣거나, 채팅 세션에서 "티커 분석해줘"라고 요청하세요.</td></tr>`;

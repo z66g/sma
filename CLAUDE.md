@@ -1752,6 +1752,9 @@ COMPUTATION (deterministic engine)
   (NOT a numbered section — Sections 0-7 and their order are unchanged; Section 7 stays last),
   dashboard "적정가 (괴리)" column, ticker page card + fair value line on the price chart.
 - Not attached to index reports or to re-runs of sessions older than 7 days.
+- Dashboard history table (tickers with reports that are not on the watchlist — analysed once or removed): shows only the
+  last close (`tools/history_quotes.py` → `state/history_quotes.json`, refreshed in the daily run), fair value / gap re-marked
+  at that close, and the last analysis date. No flow columns — those values are stale for tickers that are not analysed daily.
 - The dashboard, ticker pages and the weekly narrative prompt read the latest published file directly
   (re-marked at the session close), so a valuation update shows without waiting for the next daily run.
 ```
