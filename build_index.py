@@ -882,6 +882,22 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
   .mg-h span {{ color:{c['muted']}; font-weight:400; }}
   .mg-row {{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }}
   .mg-row input {{ width:140px; text-transform:uppercase; }}
+  .mg-row:last-child {{ margin-bottom:0; }}
+  .mg-head {{ margin-bottom:8px; }}
+  /* 패널 아래 한 줄: 도움말 · 진행 상태 · 토큰 변경 · 접기 */
+  .mg-foot {{ display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; margin-top:12px; }}
+  .mg-foot details.help {{ margin-top:0; }}
+  .mg-foot details.help[open] {{ flex:1 0 100%; }}
+  #mgmt-status {{ flex:1 1 160px; min-width:0; font-size:12px; color:{c['muted']}; }}
+  .mg-foot .btn-s {{ font-size:11px; padding:4px 10px; font-weight:400; color:{c['muted']}; }}
+  .mg-foot .tgl {{ margin-left:0; padding:4px 10px; }}
+  .mg-sum {{ display:none; font-size:12px; font-weight:700; color:{c['text']}; }}
+  .mg-sum span {{ color:{c['muted']}; font-weight:400; }}
+  /* 접은 상태: 요약 한 줄만 */
+  #mgmt-panel.mg-closed .mg-grid, #mgmt-panel.mg-closed details.help, #mgmt-panel.mg-closed #pat-edit {{ display:none; }}
+  #mgmt-panel.mg-closed .mg-foot {{ margin-top:0; }}
+  #mgmt-panel.mg-closed .mg-sum {{ display:inline; }}
+  #mgmt:has(.mg-closed) {{ padding-top:8px; padding-bottom:8px; }}
   .mg-d {{ font-size:11px; color:{c['muted']}; line-height:1.5; }}
   .chip {{ background:{c['bg']}; color:{c['text']}; border:1px solid {c['border']}; padding:2px 2px 2px 9px; border-radius:4px; font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:2px; }}
   .chip button {{ background:none; border:0; color:{c['muted']}; cursor:pointer; font-size:14px; padding:0 6px; line-height:1; }}
@@ -934,14 +950,20 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
   .act:disabled {{ opacity:.45; cursor:default; }}
 
   @media (max-width:1100px) {{
-    .mg-grid {{ grid-template-columns:1fr; }}
-    .mg + .mg {{ border-left:0; padding-left:0; border-top:0.5px solid {c['border']}; padding-top:12px; }}
+    .mg-grid {{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px 16px; }}
+    .mg:first-child {{ grid-column:1 / -1; border-bottom:0.5px solid {c['border']}; padding-bottom:12px; }}
+    .mg + .mg {{ border-left:0; padding-left:0; }}
+    .mg:nth-child(3) {{ border-left:0.5px solid {c['border']}; padding-left:16px; }}
+    .mg-head {{ display:flex; align-items:center; justify-content:space-between; gap:8px 12px; flex-wrap:wrap; margin-bottom:8px; }}
+    .mg-head .mg-h, .mg-head .mg-row {{ margin-bottom:0; }}
   }}
   @media (max-width:1024px) {{
     .wrap {{ max-width:100% !important; }}
-    header {{ flex-direction:column; align-items:flex-start; gap:6px; }}
   }}
   @media (max-width:720px) {{
+    header {{ flex-direction:column; align-items:flex-start; gap:6px; }}
+    .mg-grid {{ grid-template-columns:1fr; }}
+    .mg:nth-child(3) {{ border-left:0; padding-left:0; border-top:0.5px solid {c['border']}; padding-top:12px; }}
     body {{ padding:14px !important; font-size:12.5px; }}
     h1 {{ font-size:18px !important; }}
     #mgmt {{ padding:10px 12px !important; }}
@@ -1000,11 +1022,13 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
   <div id="mgmt-panel" style="display:none;">
     <div class="mg-grid">
       <div class="mg">
-        <div class="mg-h">관심종목 <span>— 화~토 오전 자동 수급 분석</span></div>
-        <div class="mg-row">
-          <input id="new-ticker" type="text" placeholder="티커 (예: PLTR)" autocomplete="off">
-          <button id="add-btn" class="btn">추가</button>
-          <button id="run-btn" class="btn">리스트 전체 분석</button>
+        <div class="mg-head">
+          <div class="mg-h">관심종목 <span>— 화~토 오전 자동 수급 분석</span></div>
+          <div class="mg-row">
+            <input id="new-ticker" type="text" placeholder="티커 (예: PLTR)" autocomplete="off">
+            <button id="add-btn" class="btn">추가</button>
+            <button id="run-btn" class="btn">리스트 전체 분석</button>
+          </div>
         </div>
         <div id="wl-list" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
       </div>
@@ -1023,7 +1047,8 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
         </div>
       </div>
     </div>
-    <div id="mgmt-status" style="font-size:12px;color:{c['muted']};min-height:16px;margin-top:10px;"></div>
+    <div class="mg-foot">
+    <span class="mg-sum">관리 <span id="mg-sum-c"></span></span>
     <details class="help"><summary>도움말</summary><ul>
       <li><b>관심종목</b> — 화~토 오전(KST)에 직전 미국 정규장 세션을 자동 분석합니다(휴장일 건너뜀). 리서치가 없는 종목을 추가하면 적정가 조사도 바로 시작됩니다.
         제거할 때 적정가가 있으면 검토 종목으로 옮겨집니다.</li>
@@ -1032,7 +1057,10 @@ def render_dashboard(db: dict, watchlist: set = None) -> tuple[str, str]:
       <li><b>수급 분석</b> — 관심종목 여부와 상관없이 직전 세션의 3-Layer 리포트를 한 번 만듭니다(1~3분).</li>
       <li><b>표</b> — 종목 열은 가로로 스크롤해도 고정됩니다. 열 제목을 누르면 정렬하고, 한 번 더 누르면 반대로 정렬합니다.</li>
     </ul></details>
-    <div style="margin-top:8px;"><button id="pat-edit" class="btn" style="font-size:11px;padding:2px 8px;font-weight:400;color:{c['muted']};">토큰 변경</button></div>
+    <div id="mgmt-status" role="status"></div>
+    <button id="pat-edit" class="btn btn-s" type="button">토큰 변경</button>
+    <button id="mg-tgl" class="tgl" type="button" aria-controls="mgmt-panel">접기</button>
+    </div>
   </div>
 </div>
 
@@ -1307,6 +1335,7 @@ function render() {
   $('review-count').textContent = `· ${rv.length}개`;
   $('nav-active-c').textContent = active.length;
   $('nav-review-c').textContent = rv.length;
+  $('mg-sum-c').textContent = `— 관심종목 ${active.length} · 검토 종목 ${rv.length}`;
   $('nav-archive-c').textContent = archive.length;
   bodyActive.innerHTML = active.length
     ? sorted(active, 'tbl-active').map(r => rowHTML(r, 'active')).join('')
@@ -1350,6 +1379,16 @@ let reviewEntries = null;      // [{ticker, requested_at}] — GitHub 에서 읽
 let reviewSha = null;
 
 function getPAT() { return lsGet(LS_KEY); }
+// ── 관리 패널 접기 (이 브라우저에 기억) — 접어도 진행 상태 줄은 남는다 ──
+const mgTgl = $('mg-tgl');
+function applyMg() {
+  const closed = lsGet('sma_mgmt_closed') === '1';
+  mgmtPanel.classList.toggle('mg-closed', closed);
+  mgTgl.textContent = closed ? '펼치기' : '접기';
+  mgTgl.setAttribute('aria-expanded', closed ? 'false' : 'true');
+}
+mgTgl.addEventListener('click', () => { lsGet('sma_mgmt_closed') === '1' ? lsDel('sma_mgmt_closed') : lsSet('sma_mgmt_closed', '1'); applyMg(); });
+applyMg();
 function showPanel(hasToken) {
   mgmtNeedToken.style.display = hasToken ? 'none' : 'block';
   mgmtPanel.style.display     = hasToken ? 'block' : 'none';
