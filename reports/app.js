@@ -24,6 +24,14 @@ function lsDel(k) { try { localStorage.removeItem(k); } catch (_) {} }
 function fmtPct(v, dec) { return isNum(v) ? v.toFixed(dec == null ? 1 : dec) + '%' : NA; }
 function fmtDol(v) { return isNum(v) ? '$' + v.toFixed(2) : NA; }
 function fmtSigned(v, dec) { return isNum(v) ? (v > 0 ? '+' : '') + v.toFixed(dec == null ? 1 : dec) : ''; }
+// 행동 분류(가격 × 마감 흐름)가 있으면 그것을, 없으면(구버전·지수) 모델 시나리오를 보여 준다
+function stancePill(r) {
+  if (!r.stance) return scenarioPill(r.scenario, r.scenario_pct);
+  const m = { ACCUMULATE: ['매집 구간', 'pill-A'], REDUCE: ['덜어내기 구간', 'pill-C'], WAIT: ['대기', 'pill-N'] }[r.stance] || [r.stance, 'pill-N'];
+  const days = (r.stance !== 'WAIT' && isNum(r.stance_days)) ? ' ' + r.stance_days + '일' : '';
+  const tip = [r.stance_why, r.stance_agree, isNum(r.scenario_pct) ? '모델 확률(참고): ' + r.scenario + ' ' + r.scenario_pct.toFixed(0) + '%' : ''].filter(Boolean).join(' · ');
+  return `<span class="pill ${m[1]}" title="${esc(tip)}">${esc(m[0])}${esc(days)}</span>`;
+}
 function scenarioPill(s, v) {
   if (!s) return `<span class="pill pill-N">N/A</span>`;
   const lbl = { A: '[A] Bull', B: '[B] Neut', C: '[C] Bear' }[s] || s;
@@ -97,7 +105,7 @@ function rowHTML(r, mode) {
     <td>${fairCell(r)}</td>
     <td>${upsideCell(r)}</td>
     <td>${verdictPill(r)}</td>
-    <td class="gs">${scenarioPill(r.scenario, r.scenario_pct)}</td>
+    <td class="gs">${stancePill(r)}</td>
     <td>${isNum(r.raw_score) ? r.raw_score.toFixed(2) : NA}</td>
     <td>${dateCell}</td>
     <td>${qualityPill(r)}</td>
@@ -237,7 +245,7 @@ function render() {
   olList.innerHTML = ols.map(r => {
     const u = safePath(r.report_url);
     return `<a class="ol" href="${u ? esc(u) : 'tickers/' + encodeURIComponent(r.ticker) + '/'}"><div><b>${esc(r.ticker)}</b>`
-      + `<span class="olp">${scenarioPill(r.scenario, r.scenario_pct)}</span>${fairChip(r)}</div><div>${esc(r.one_liner)}</div></a>`;
+      + `<span class="olp">${stancePill(r)}</span>${fairChip(r)}</div><div>${esc(r.one_liner)}</div></a>`;
   }).join('');
   olHead.style.display = ols.length ? '' : 'none';
   $('nav-ol').style.display = ols.length ? '' : 'none';
