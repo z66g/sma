@@ -244,7 +244,7 @@ function render() {
   $('review-count').textContent = `· ${rv.length}개`;
   $('nav-active-c').textContent = active.length;
   $('nav-review-c').textContent = rv.length;
-  $('mg-sum-c').textContent = `— 관심종목 ${active.length} · 검토 종목 ${rv.length}`;
+  if ($('mg-sum-c')) $('mg-sum-c').textContent = `— 관심종목 ${active.length} · 검토 종목 ${rv.length}`;
   $('nav-archive-c').textContent = archive.length;
   bodyActive.innerHTML = active.length
     ? sorted(active, 'tbl-active').map(r => rowHTML(r, 'active')).join('')
@@ -291,12 +291,13 @@ function getPAT() { return lsGet(LS_KEY); }
 // ── 관리 패널 접기 (이 브라우저에 기억) — 접어도 진행 상태 줄은 남는다 ──
 const mgTgl = $('mg-tgl');
 function applyMg() {
+  if (!mgTgl) return;                       // 캐시된 옛 HTML 과 짝지어진 경우
   const closed = lsGet('sma_mgmt_closed') === '1';
   mgmtPanel.classList.toggle('mg-closed', closed);
   mgTgl.textContent = closed ? '펼치기' : '접기';
   mgTgl.setAttribute('aria-expanded', closed ? 'false' : 'true');
 }
-mgTgl.addEventListener('click', () => { lsGet('sma_mgmt_closed') === '1' ? lsDel('sma_mgmt_closed') : lsSet('sma_mgmt_closed', '1'); applyMg(); });
+if (mgTgl) mgTgl.addEventListener('click', () => { lsGet('sma_mgmt_closed') === '1' ? lsDel('sma_mgmt_closed') : lsSet('sma_mgmt_closed', '1'); applyMg(); });
 applyMg();
 function showPanel(hasToken) {
   mgmtNeedToken.style.display = hasToken ? 'none' : 'block';

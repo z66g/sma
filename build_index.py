@@ -25,6 +25,7 @@ reports/ 디렉토리를 스캔해 정적 대시보드 사이트를 빌드.
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import math
@@ -1125,7 +1126,7 @@ window.__DB__ = {_js(summary)};
 window.__REVIEW__ = {_js(review)};
 window.__KO__ = {_js({**C.KO_SCEN, **C.KO_CASE, **C.KO_ENV, **C.KO_PAT})};
 </script>
-<script src="app.js"></script>
+<script src="app.js?v={APP_JS_VER}"></script>
 </body>
 </html>
 """
@@ -1378,7 +1379,7 @@ function render() {
   $('review-count').textContent = `· ${rv.length}개`;
   $('nav-active-c').textContent = active.length;
   $('nav-review-c').textContent = rv.length;
-  $('mg-sum-c').textContent = `— 관심종목 ${active.length} · 검토 종목 ${rv.length}`;
+  if ($('mg-sum-c')) $('mg-sum-c').textContent = `— 관심종목 ${active.length} · 검토 종목 ${rv.length}`;
   $('nav-archive-c').textContent = archive.length;
   bodyActive.innerHTML = active.length
     ? sorted(active, 'tbl-active').map(r => rowHTML(r, 'active')).join('')
@@ -1425,12 +1426,13 @@ function getPAT() { return lsGet(LS_KEY); }
 // ── 관리 패널 접기 (이 브라우저에 기억) — 접어도 진행 상태 줄은 남는다 ──
 const mgTgl = $('mg-tgl');
 function applyMg() {
+  if (!mgTgl) return;                       // 캐시된 옛 HTML 과 짝지어진 경우
   const closed = lsGet('sma_mgmt_closed') === '1';
   mgmtPanel.classList.toggle('mg-closed', closed);
   mgTgl.textContent = closed ? '펼치기' : '접기';
   mgTgl.setAttribute('aria-expanded', closed ? 'false' : 'true');
 }
-mgTgl.addEventListener('click', () => { lsGet('sma_mgmt_closed') === '1' ? lsDel('sma_mgmt_closed') : lsSet('sma_mgmt_closed', '1'); applyMg(); });
+if (mgTgl) mgTgl.addEventListener('click', () => { lsGet('sma_mgmt_closed') === '1' ? lsDel('sma_mgmt_closed') : lsSet('sma_mgmt_closed', '1'); applyMg(); });
 applyMg();
 function showPanel(hasToken) {
   mgmtNeedToken.style.display = hasToken ? 'none' : 'block';
@@ -1819,6 +1821,10 @@ if (getPAT()) {
   showPanel(false);
 }
 """
+
+# app.js 는 CDN·브라우저가 몇 시간씩 캐시한다 → 내용이 바뀌면 주소도 바뀌게 해서 새 HTML 이 옛 스크립트와 짝지어지지 않게 한다
+APP_JS_VER = hashlib.sha1(APP_JS.encode("utf-8")).hexdigest()[:10]
+
 
 
 # ───────────────────────── main ─────────────────────────
