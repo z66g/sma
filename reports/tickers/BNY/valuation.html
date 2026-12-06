@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BNY 적정가치 분석</title>
+<meta name="description" content="리서치 기반 적정가 191.75 = 약세 141.00(25%) · 기본 194.40(50%) · 강세 237.20(25%)의 확률가중. 현재가 146.14 대비 +31.2% · 크게 저평가 (불확실성 낮음). 기계적 기준선 97.35.">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#FFFFFF;color:#1C1B19;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;font-size:13px;line-height:1.55}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 40px}
+a{color:#2C4C9C;text-decoration:none} a:hover{text-decoration:underline}
+.top{display:flex;gap:14px;font-size:12px;margin-bottom:10px} .top a{color:#6E6A63}
+.hdr{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1px solid #E2E0DB;padding-bottom:12px;margin-bottom:14px;flex-wrap:wrap}
+.hdr h1{font-size:24px;margin:0} .nm{font-size:14px;color:#6E6A63;font-weight:500}
+.sub{font-size:12px;color:#6E6A63;margin-top:4px}
+.px{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px} .pv{font-size:26px;font-weight:700}
+.pill{display:inline-block;padding:2px 7px;border-radius:3px;font-size:11px;font-weight:600;white-space:nowrap;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif}
+.exec{background:#FAFAF8;border:0.5px solid #E2E0DB;border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.eh{font-size:10px;letter-spacing:.12em;color:#6E6A63;font-weight:700}
+.hl{font-size:14px;font-weight:600;margin:6px 0 10px;color:#6E6A63}
+.verdict{border-left:4px solid #94630F;border-radius:0 8px 8px 0;padding:12px 16px;margin:0 0 12px}
+.vl{font-size:11px;font-weight:700;letter-spacing:.08em;margin-bottom:3px}
+.vt{font-size:17px;font-weight:700;line-height:1.55;color:#1C1B19}
+.eh2{font-size:11px;font-weight:700;color:#6E6A63;margin:16px 0 6px;padding-top:10px;border-top:0.5px solid #E2E0DB}
+.fb{display:flex;flex-direction:column;gap:6px}
+.fb-row{display:grid;grid-template-columns:150px 1fr 120px;gap:12px;align-items:center;background:#FFFFFF;border:0.5px solid #E2E0DB;border-radius:6px;padding:7px 12px}
+.fb-a{font-size:12px;font-weight:700;color:#1C1B19} .fb-x b{font-size:13px} .fb-e{font-size:11px;color:#6E6A63;margin-top:1px}
+.fb-p{display:flex;flex-direction:column;align-items:flex-end;gap:5px} .fb-bar{width:100%}
+.wp{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.wp li{display:grid;grid-template-columns:120px 1fr;gap:10px;font-size:12.5px;background:#FFFFFF;border:0.5px solid #E2E0DB;border-radius:6px;padding:6px 12px}
+.wp-l{font-weight:700;font-size:12px}
+.rg-l{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:#6E6A63;margin:6px 0 8px}
+.rg-k{display:inline-flex;align-items:center;gap:4px} .rg-k i{display:inline-block;width:12px;height:10px;border-radius:2px}
+.tk{background:#FFFFFF;border:0.5px solid #E2E0DB;border-left:4px solid #2C4C9C;border-radius:0 6px 6px 0;padding:10px 14px;margin:0 0 12px}
+.tk-h{font-size:11px;font-weight:700;letter-spacing:.06em;margin-bottom:3px} .tk-t{font-size:14px;font-weight:600;line-height:1.6}
+.tk-x{margin-top:7px;padding-top:7px;border-top:0.5px dashed #E2E0DB;font-size:12px;color:#1C1B19}
+.pm{display:flex;height:22px;border-radius:5px;overflow:hidden;font-size:11px;font-weight:700;color:#FFFFFF}
+.pm div{display:flex;align-items:center;justify-content:center;opacity:.9;min-width:34px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.tile{background:#FFFFFF;border:0.5px solid #E2E0DB;border-radius:6px;padding:8px 10px}
+.tl{font-size:11px;color:#6E6A63;font-weight:600} .tv{font-size:14px;font-weight:700;margin:2px 0 6px}
+.bar{position:relative;height:8px;background:#F2F1EE;border-radius:4px} .bar .mid{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#6E6A63}
+.ts{font-size:10px;color:#6E6A63;margin-top:4px}
+.ladder{position:relative;height:112px;margin:14px 60px 4px}
+.lline{position:absolute;left:0;right:0;top:57px;height:2px;background:#E2E0DB}
+.llist{display:none}
+.lm{position:absolute;top:0;bottom:0} .ld{position:absolute;top:53px;width:10px;height:10px;margin-left:-5px;border-radius:50%}
+.lt{position:absolute;transform:translateX(-50%);font-size:10px;line-height:1.25;white-space:nowrap;background:#FAFAF8;padding:0 2px}
+details.dq{background:#FFFFFF;border:0.5px solid #E2E0DB;border-radius:6px;padding:8px 12px;margin-bottom:6px}
+details.dq summary{cursor:pointer;font-weight:600;font-size:12px;color:#6E6A63}
+.wl{font-size:11px;color:#94630F;margin:8px 0 0 18px;padding:0}
+.sec{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #CFCCC5;margin:26px 0 12px;padding-bottom:6px}
+.sec-t{color:#1C1B19;font-weight:700;font-size:15px;letter-spacing:-0.01em} .sec-b{display:flex;gap:6px;flex-wrap:wrap}
+.card{background:#FAFAF8;border:0.5px solid #E2E0DB;border-radius:6px;padding:12px;margin-bottom:12px;min-width:0}
+.ct{font-weight:600;font-size:12px;color:#6E6A63;margin-bottom:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px} .g2.w{grid-template-columns:1.55fr 1fr}
+.g3{display:grid;grid-template-columns:1fr 1.25fr 1.1fr;gap:12px;align-items:start}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
+.kpi{background:#FAFAF8;border:0.5px solid #E2E0DB;border-radius:6px;padding:8px 10px;min-width:0}
+.kl{font-size:10px;color:#6E6A63;text-transform:uppercase;letter-spacing:.04em} .kv{font-size:17px;font-weight:700;margin:2px 0}
+.ks{font-size:10.5px;color:#6E6A63}
+.ch{position:relative;height:230px;background:#FFFFFF;border-radius:4px} .ch.sm{height:170px} .ch.lg{height:330px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:12px;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif}
+th{background:#F2F1EE;color:#6E6A63;padding:4px 6px;border:0.5px solid #E2E0DB;text-align:left;font-weight:600;white-space:nowrap}
+td{padding:4px 6px;border:0.5px solid #E2E0DB;color:#1C1B19;vertical-align:top}
+tbody tr:nth-child(odd){background:#FFFFFF} tbody tr:nth-child(even){background:#FAFAF8}
+.muted{color:#6E6A63;font-size:11px}
+.alert{padding:8px 12px;border-radius:4px;font-size:12px;margin:0 0 12px}
+.interp{background:#FFFFFF;border:0.5px solid #E2E0DB;border-left:3px solid #2C4C9C;border-radius:0 6px 6px 0;padding:10px 14px;margin-bottom:8px}
+.ih{font-size:11px;font-weight:700;color:#2C4C9C;letter-spacing:.06em;margin-bottom:4px}
+.interp ul{margin:0;padding-left:18px} .interp li{margin:3px 0}
+.xv{margin-top:8px;padding-top:8px;border-top:0.5px dashed #E2E0DB;font-size:12px}
+.three{font-size:11px;line-height:1.8;background:#FAFAF8;border:0.5px solid #E2E0DB;border-radius:6px;padding:10px 12px;margin-bottom:12px}
+.risk{margin:0;padding-left:18px;font-size:12px} .risk li{margin:3px 0}
+.concl{border-top:2px solid #94630F;padding-top:6px}
+.cc{font-weight:700;font-size:13.5px;line-height:1.85;margin:10px 0} .cc u{text-decoration-color:#94630F;text-underline-offset:3px}
+.foot{margin-top:30px;font-size:10.5px;color:#6E6A63;text-align:center;line-height:1.6}
+html{scroll-behavior:smooth} .sec,.exec{scroll-margin-top:52px}
+.snav{position:sticky;top:0;z-index:30;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+ background:rgba(255,255,255,.96);backdrop-filter:blur(6px);padding:8px 0;margin-bottom:10px;border-bottom:0.5px solid #E2E0DB;scrollbar-width:none}
+.snav::-webkit-scrollbar{display:none}
+.snav a{flex:0 0 auto;font-size:12px;font-weight:600;color:#6E6A63;background:#FAFAF8;border:0.5px solid #E2E0DB;border-radius:14px;padding:4px 11px;white-space:nowrap}
+.snav a:hover{color:#94630F;border-color:#94630F;text-decoration:none}
+.totop{display:none;position:fixed;right:14px;bottom:18px;z-index:40;width:40px;height:40px;border-radius:20px;background:#1C1B19;color:#FFFFFF;
+ align-items:center;justify-content:center;font-size:18px;opacity:.82;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.totop:hover{text-decoration:none;opacity:1}
+@media (max-width:1024px){.kpis{grid-template-columns:repeat(3,1fr)} .g3,.g2,.g2.w{grid-template-columns:1fr}}
+@media (max-width:640px){
+ body{font-size:13px} .wrap{padding:6px 16px 72px}
+ .hdr{flex-direction:column;align-items:flex-start;gap:6px} .px{flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap}
+ .hdr h1{font-size:20px} .pv{font-size:22px} .sub{font-size:11px}
+ .tiles{grid-template-columns:1fr 1fr;gap:8px} .tile{padding:7px 8px} .tv{font-size:13px}
+ .kpis{grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px} .kpi{padding:7px 8px} .kv{font-size:15px} .ks{font-size:10px}
+ .card{padding:10px 10px;margin-bottom:10px} .ct{font-size:12px;margin-bottom:6px}
+ .ch{height:210px} .ch.sm{height:165px} .ch.lg{height:260px}
+ .sec{flex-direction:column;align-items:flex-start;gap:6px;margin:22px 0 10px} .sec-t{font-size:15px}
+ .interp{padding:9px 11px} .interp li{margin:5px 0;line-height:1.6}
+ .hl{font-size:13px;line-height:1.45}
+ .vt{font-size:15.5px} .verdict{padding:10px 12px}
+ .fb-row{grid-template-columns:1fr auto;gap:4px 10px;padding:8px 10px} .fb-a{grid-column:1} .fb-p{grid-column:2;grid-row:1}
+ .fb-x{grid-column:1 / span 2} .fb-p .fb-bar{width:70px}
+ .wp li{grid-template-columns:1fr;gap:1px;padding:7px 10px}
+ .tk-t{font-size:13.5px}
+ .ladder{display:none} .llist{display:flex;flex-direction:column;gap:2px;font-size:11.5px;margin-top:10px;border-top:0.5px solid #E2E0DB;padding-top:8px}
+ .totop{display:flex}
+ .cc{font-size:13.5px;line-height:1.8}
+ /* 카드형 표: 행 = 카드, 열 머리글 = 라벨 */
+ table.rt thead{display:none}
+ table.rt,table.rt tbody,table.rt tr,table.rt td{display:block;width:100%}
+ table.rt tr{background:#FFFFFF !important;border:0.5px solid #E2E0DB;border-radius:6px;padding:3px 10px;margin-bottom:6px}
+ table.rt td{border:none;padding:3px 0;display:flex;align-items:flex-start;gap:10px;text-align:left;line-height:1.45}
+ table.rt td::before{content:attr(data-label);flex:0 0 30%;max-width:96px;text-align:left;color:#6E6A63;font-size:11px;font-weight:600;padding-top:1px}
+ table.rt td:first-child{display:block;text-align:left;font-weight:700;border-bottom:0.5px solid #F2F1EE;padding:5px 0 6px;margin-bottom:2px}
+ table.rt td:first-child::before{display:none}
+ table.rt td:empty{display:none} table.rt td .cv{flex:1;min-width:0}
+ table.rt tr[style]{border-left:3px solid #94630F}
+ /* 시계열 표: 줄바꿈 금지 + 첫 열 고정 + 가로 스크롤 */
+ .tsw{position:relative;margin:0 -10px;padding:0 10px}
+ table.tsr th,table.tsr td{white-space:nowrap;font-size:11.5px;padding:4px 7px}
+ table.tsr th:first-child,table.tsr td:first-child{position:sticky;left:0;z-index:1;background:inherit;box-shadow:1px 0 0 #E2E0DB}
+ table.tsr tbody tr:nth-child(odd) td:first-child{background:#FFFFFF} table.tsr tbody tr:nth-child(even) td:first-child{background:#FAFAF8}
+ table.tsr th:first-child{background:#F2F1EE}
+}
+@media print{.wrap{max-width:100%} details.dq{display:none} .ch{height:200px} .card{break-inside:avoid}}
+
+.verdict .muted{color:#6E6A63} .ch.ff{height:auto}
+</style>
+<style>.sec{border-bottom:1px solid #CFCCC5 !important}.sec-t{color:#1C1B19 !important;letter-spacing:-0.01em}</style></head>
+<body id="top"><div class="wrap">
+
+<div class="top"><a href="./">← BNY 종목 페이지</a><a href="../../">대시보드</a></div>
+<div class="hdr">
+  <div><h1>BNY <span class="nm">The Bank of New York Mellon Corporation · 적정가치 분석</span></h1>
+  <div class="sub">기준 세션 <b>2026-12-06</b> · 재무 데이터 2026-12-06 수집 · Financial Services / Banks - Diversified</div></div>
+  <div class="px"><div class="pv">$146.14</div><div class="muted">현재가</div></div>
+</div>
+<div class="verdict" style="background:#EDF4EF;border-left-color:#2F7254;">
+  <div class="vl" style="color:#2F7254;">적정가치 판정 · 리서치 기반 시나리오 확률가중 (리서치 2026-12-06)</div>
+  <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;">
+    <span style="font-size:30px;font-weight:700;">$191.75</span>
+    <span style="font-size:15px;">현재가 대비 <span style="color:#2F7254;font-weight:700;">+31.2%</span></span>
+    <span class="pill" style="background:#EDF4EF;color:#2F7254;">크게 저평가</span> <span class="pill" style="background:#EDF4EF;color:#2F7254;" title="리서치 확신도 MEDIUM">불확실성 낮음</span>
+    <span class="pill" style="background:#EDF1F8;color:#2C4C9C;">은행·대출형 금융</span>
+  </div>
+  <div style="max-width:720px;margin-top:8px;"><div style="position:relative;height:46px;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;"><div style="position:absolute;left:0;right:0;top:20px;height:8px;background:#F2F1EE;border-radius:4px;"></div><div title="모델 통합 범위" style="position:absolute;left:12.81%;width:72.83%;top:20px;height:8px;background:#2C4C9C;opacity:.85;border-radius:4px;"></div><div title="적정가" style="position:absolute;left:51.23%;top:15px;width:3px;height:18px;margin-left:-1.5px;background:#1C1B19;border-radius:2px;"></div><div title="현재가" style="position:absolute;left:16.70%;top:11px;width:0;height:26px;border-left:2px dashed #94630F;"></div><div style="position:absolute;left:16.70%;margin-left:6px;top:-2px;font-size:10.5px;color:#94630F;font-weight:700;white-space:nowrap;">현재가 $146.14</div><div style="position:absolute;left:12.81%;top:32px;font-size:10.5px;color:#6E6A63;transform:translateX(-50%);white-space:nowrap;">$141.00</div><div style="position:absolute;left:85.63%;top:32px;font-size:10.5px;color:#6E6A63;transform:translateX(-50%);white-space:nowrap;">$237.20</div></div></div>
+  <div style="font-size:12.5px;margin-top:6px;">리서치 기반 적정가 191.75 = 약세 141.00(25%) · 기본 194.40(50%) · 강세 237.20(25%)의 확률가중. 현재가 146.14 대비 +31.2% · 크게 저평가 (불확실성 낮음). 기계적 기준선 97.35.</div>
+  <div class="muted" style="margin-top:4px;">판정 밴드: 불확실성 '낮음' → 적정가 대비 ±10% 이내는 '적정 범위'로 본다.
+  참고 — 애널리스트 평균 목표가 $164.23 (+12.4%, 15명) 는 통합에 포함하지 않는다.</div>
+</div><nav class="snav"><a href="#v0">0 리서치</a><a href="#v1">1 성격 분류</a><a href="#v2">2 모델별 적정가</a><a href="#v3">3 핵심 가정</a><a href="#v4">4 시장 내재 가정</a><a href="#v5">5 Peer</a><a href="#v6">6 방법·한계</a></nav><div class="sec" id="v0"><span class="sec-t">VALUATION 0 [리서치 — 사업·성과·계획·뉴스를 시나리오로]</span><span class="sec-b"><span class="pill" style="background:#EDF1F8;color:#2C4C9C;">리서치 2026-12-06</span><span class="pill" style="background:#EDF1F8;color:#2C4C9C;">확신도 MEDIUM</span><span class="pill" style="background:#EDF1F8;color:#2C4C9C;">출처 15건</span></span></div>
+<div class="tk" style="border-left-color:#2C4C9C;"><div class="tk-h" style="color:#2C4C9C;">투자 논지</div>
+<div class="tk-t">BNY의 가치는 63.4조 달러 수탁자산(AUC/A)에 붙는 수수료와 예금 기반 순이자이익을 낮은 추가 자본으로 키우는 &#x27;플랫폼 운영모델&#x27;이 30% 안팎의 ROTCE를 얼마나 오래 유지하느냐로 결정된다. 2026년 매출은 12~13% 성장(가이던스 세 차례 상향), 세전마진 38.5%, ROTCE 29%로 경영진의 중기 목표(세전마진 38%±, ROTCE 28%±)에 이미 도달했다. 엔진 자기자본비용(7.9~8.4%)으로 유형자기자본 초과이익을 할인하면 현재가보다 높은 가치가 나오며, 결론은 할인율에 가장 민감하다.</div><div class="tk-x"><b>기계적 기준선과의 차이</b> · 재무제표만 본 결과는 $97.35 — 리서치 적정가는 그 2.0배. 차이의 근거는 아래 시나리오 가정과 옵션가치에 있다.</div></div>
+<div class="card"><div class="ct">시나리오 — 서로 다른 세계에 확률을 부여하고 같은 DCF 로 계산</div>
+<div class="tw"><table class="rt"><thead><tr><th>시나리오</th><th>확률</th><th>실현 조건</th><th>가정</th><th>주당 가치</th><th>현재가 대비</th></tr></thead><tbody><tr><td data-label="시나리오"><span class="pill" style="background:#F8EDEB;color:#B23B34;">약세</span></td><td data-label="확률"><div class="cv"><b>25%</b></div></td><td data-label="실현 조건"><div class="cv">2027년 주식시장 조정과 예금 이동으로 수수료·순이자이익이 함께 줄어 매출이 1년차 사실상 정체(+0.3%, 2027년 −3% 상당), 이후 연 2.5~3.5% 성장에 그친다. 가격 압박과 투자 비용으로 영업레버리지가 사라져 세전마진이 35.5%→34%→33%(2024년 수준)로 내려가 머문다. ROTCE는 약 24%로 하락.</div></td><td data-label="가정"><div class="cv">애널리스트 직접 산출</div></td><td data-label="주당 가치"><div class="cv"><b>$141.00</b></div></td><td data-label="현재가 대비"><div class="cv"><span style="color:#B23B34;font-weight:700;">-3.5%</span></div></td></tr><tr style="background:#EDF1F8;"><td data-label="시나리오"><span class="pill" style="background:#EDF1F8;color:#2C4C9C;">기본</span></td><td data-label="확률"><div class="cv"><b>50%</b></div></td><td data-label="실현 조건"><div class="cv">2026년 실적이 가이던스대로 마감되고 2027년 매출이 약 6% 성장(유기적 수수료 성장 약 4.5% + 시장가치 상승, 만기증권 고금리 재투자로 순이자이익 소폭 증가). 이후 5.5%/5%/5%에서 4%로 감쇠. 세전마진은 경영진 중기 목표 38%± 부근인 38.5%를 유지하고(추가 효율은 재투자), 이익의 약 84%를 환원하며 TCE는 연 5% 성장.</div></td><td data-label="가정"><div class="cv">애널리스트 직접 산출</div></td><td data-label="주당 가치"><div class="cv"><b>$194.40</b></div></td><td data-label="현재가 대비"><div class="cv"><span style="color:#2F7254;font-weight:700;">+33.0%</span></div></td></tr><tr><td data-label="시나리오"><span class="pill" style="background:#EDF4EF;color:#2F7254;">강세</span></td><td data-label="확률"><div class="cv"><b>25%</b></div></td><td data-label="실현 조건"><div class="cv">플랫폼 모델과 AI 자동화로 2026년 같은 영업레버리지가 2~3년 더 이어진다: 매출 10%/8%/7%/6.5%/6% 성장(담보·청산·웰스 플랫폼 점유율 확대, 시장 상승), 세전마진 40%→41%→42%로 중기 목표를 넘어선다. ROTCE 약 36~37%.</div></td><td data-label="가정"><div class="cv">애널리스트 직접 산출</div></td><td data-label="주당 가치"><div class="cv"><b>$237.20</b></div></td><td data-label="현재가 대비"><div class="cv"><span style="color:#2F7254;font-weight:700;">+62.3%</span></div></td></tr></tbody></table></div></div>
+<div class="card"><div class="ct">자체 점검 — 결론이 기대고 있는 가정과 계산의 내적 일관성</div><ul class="risk"><li><b>확률 가중</b> · 약세 25% / 기본 50% / 강세 25% — 대칭(25/50/25)으로 두면 $191.75<br><span class='muted'>확률 근거: 기본값 25/50/25 유지. 2026년 가이던스 세 차례 상향은 기본 시나리오 출발점(38.5% 마진)에 이미 반영했고, 시장 하락 위험과 대칭으로 본다 — 비대칭을 둘 추가 증거는 없다.</span></li></ul></div>
+
+<div class="g2"><div class="card"><div class="ct">사업모델 · 경쟁 우위 (WIDE)</div>
+<div>미국 최대 수탁은행. 세 영업부문: 증권서비스(자산 수탁·펀드 관리, 회사신탁·예탁증서), 마켓·웰스서비스(Pershing 청산·웰스 플랫폼, 결제·무역, 미 국채 청산·담보관리), 투자·웰스관리(AUM 2.19조 달러). 매출의 약 72%가 수수료, 25%가 순이자이익(고객 업무에 딸린 예금 3,110억 달러 운용). 대출 위험이 작아 충당금은 사실상 0이다.</div><div style="margin-top:6px;"><b>우위</b> · 규모(수탁 63.4조 달러, 국채 청산·담보관리의 핵심 인프라)와 높은 전환비용(수탁·펀드관리·청산은 고객 운영과 결합)이 원천. 경쟁은 State Street·JPMorgan·Citi 등 소수 대형사로 과점이다. 다만 가격은 대형 고객 입찰에서 꾸준히 압박받고, 순이자이익은 예금 이동에 노출된다.</div>
+<div class="tw"><table class="rt"><thead><tr><th>부문</th><th>매출 비중</th><th>성장 전망</th><th>수익성</th></tr></thead><tbody><tr><td data-label="부문"><b>증권서비스(Asset Servicing·Issuer Services)</b></td><td data-label="매출 비중"><div class="cv">50%</div></td><td data-label="성장 전망"><div class="cv">3Q26 매출 +15% YoY. Issuer Services 수수료 +43%는 Trump Accounts 대행 통과비용(매출·비용 동시 계상)이 포함돼 이익 기여보다 크게 보인다. 중기적으로 순신규사업+시장가치로 중간 한 자릿수</div></td><td data-label="수익성"><div class="cv">세전마진 35.8%(3Q26), 1년 전 33.1%에서 개선. 플랫폼 모델 전환 효과가 가장 늦게 나타나는 부문</div></td></tr><tr><td data-label="부문"><b>마켓·웰스서비스(Pershing·결제·청산/담보)</b></td><td data-label="매출 비중"><div class="cv">35%</div></td><td data-label="성장 전망"><div class="cv">3Q26 +12%. 담보 잔고 8.3조 달러 +14%, Pershing 순신규자산 연환산 7%(경영진 중기 기대 중간 한 자릿수). 미 국채 의무 청산은 물량 증가로 상쇄된다는 것이 경영진 설명</div></td><td data-label="수익성"><div class="cv">세전마진 51.4%, 그룹 최고 수익성 부문</div></td></tr><tr><td data-label="부문"><b>투자·웰스관리</b></td><td data-label="매출 비중"><div class="cv">15%</div></td><td data-label="성장 전망"><div class="cv">3Q26 +4%, AUM은 누적 순유출을 시장 상승이 메우는 구조로 저성장</div></td><td data-label="수익성"><div class="cv">세전마진 23.9%(3Q26) — 그룹 평균을 낮추는 부문</div></td></tr></tbody></table></div></div>
+<div class="card"><div class="ct">실제 성과 · 가이던스 (실행력 STRONG)</div>
+<div>2026년은 가이던스 상회의 해였다: 연초 영업레버리지 &#x27;100bp 약간 초과&#x27; 가이던스 → 7월 400bp → 10월 &#x27;약 500bp&#x27;로 상향. 분기 매출 54.1억→57.0억→56.8억 달러(1~3Q26), 희석 EPS 2.24/2.45/2.34달러, 3Q26 세전마진 38.5%(1년 전 36.4%), ROE 16.0%, ROTCE 29.0%. 순이자이익 +15% YoY는 만기 증권의 고금리 재투자와 대차대조표 성장 덕(예금 마진 압축이 일부 상쇄). 자본은 Tier 1 레버리지 5.7%(목표 5.5~6%), CET1 10.9%로 연초 대비 낮아졌고 9개월 총환원율 86%. 2022~2025 조정 세전마진 30→30→33→36%, ROTCE 21.1→21.8→23.8→26.4%로 매년 개선.</div><div style="margin-top:6px;"><b>가이던스</b> · 2026년(3Q26 콜, 2026-10-15): 매출(특이항목 제외) 성장 12~13% 범위 중간, 순이자이익 +15%, 비용 +7~8% 범위 중간, 영업레버리지 약 500bp. 중기(3~5년) 목표: 세전마진 38% ±, ROTCE 28% ±(1Q26 자료). Tier 1 레버리지 5.5~6% 운영. 2027년 수치 가이던스는 없음(CFO가 &#x27;27년 예측은 하지 않음&#x27;).</div>
+<div class="ct" style="margin-top:10px;">경영 계획</div><ul class="risk"><li><b>플랫폼 운영모델·상업모델 전환과 AI 내재화(코드의 40% 이상 AI 작성, 온보딩·결제 조사 자동화)</b> <span class='muted'>(2024~2027 진행)</span> — 비용 증가율을 매출 증가율 아래로 유지 → 기본 시나리오 세전마진 38.5% 유지, 강세 42%의 근거</li><li><b>자사주 매입 100억 달러 신규 승인(2026-04) + 분기 배당 0.53→0.63달러(+19%, 2026-06)</b> <span class='muted'>(2026~)</span> — 이익의 80~90%를 환원하며 TCE는 연 4~5.5% 성장 — 모델의 TCE 성장 가정</li><li><b>우선주 재구성: Series F·H 상환, Series O 발행(2026-10)</b> <span class='muted'>(2026 2~4Q)</span> — 우선주 배당 연 약 2.9억 달러 가정(보통주 이익에서 차감)</li><li><b>웰스 솔루션 조직 통합(Pershing·Wove·Archer)</b> <span class='muted'>(2026-01 발표)</span> — 웰스 플랫폼 순신규자산 중간 한 자릿수 성장 기대 — 기본 시나리오 수수료 성장에 반영</li></ul></div></div>
+<div class="card"><div class="ct">가정을 바꾼 뉴스·이벤트</div><div class="tw"><table class="rt"><thead><tr><th>날짜</th><th>내용</th><th>영향</th><th>가정에 미친 영향</th></tr></thead><tbody><tr><td data-label="날짜">2026-10-15</td><td data-label="내용"><div class="cv">3Q26 EPS 2.34달러(+24%), 매출 +12%, 2026 가이던스 재상향</div></td><td data-label="영향"><div class="cv"><span class="pill" style="background:#EDF4EF;color:#2F7254;">긍정</span></div></td><td data-label="가정에 미친 영향"><div class="cv">세 번째 상향으로 마진 목표 조기 달성 확인 — 기본 시나리오 출발 마진 38.5%의 근거</div></td></tr><tr><td data-label="날짜">2026-10-15</td><td data-label="내용"><div class="cv">실적 상회에도 주가 장전 −1.6%: 비용·마진·CET1 소폭 하락에 주목</div></td><td data-label="영향"><div class="cv"><span class="pill" style="background:#F2F1EE;color:#6E6A63;">중립</span></div></td><td data-label="가정에 미친 영향"><div class="cv">자본비율 하락(CET1 11.9%→10.9%)은 환원 여력 축소 신호일 수 있으나 Tier 1 레버리지는 목표 범위 안</div></td></tr><tr><td data-label="날짜">2026-06-24</td><td data-label="내용"><div class="cv">스트레스테스트 SCB 2.5% 하한 유지, 배당 19% 인상 계획</div></td><td data-label="영향"><div class="cv"><span class="pill" style="background:#EDF4EF;color:#2F7254;">긍정</span></div></td><td data-label="가정에 미친 영향"><div class="cv">높은 환원율(총환원 86%)의 규제상 여유 확인 — TCE 성장률 4~5.5% 가정</div></td></tr><tr><td data-label="날짜">2026-10-28</td><td data-label="내용"><div class="cv">Series O 비누적 영구우선주 발행(예탁주 125만 주)</div></td><td data-label="영향"><div class="cv"><span class="pill" style="background:#F2F1EE;color:#6E6A63;">중립</span></div></td><td data-label="가정에 미친 영향"><div class="cv">Tier 1 자본 보충. 보통주 가치에는 우선주 배당 차감으로만 반영</div></td></tr></tbody></table></div></div>
+<div class="g2"><div class="card"><div class="ct">리스크 (약세 시나리오로 가는 길)</div><ul class="risk"><li>주식·채권 시장 급락 → AUC/A·AUM 연동 수수료 감소와 거래량 둔화(약세 시나리오)</li><li>예금 이탈·예금 마진 압축 지속 → 순이자이익 정체(금리 ±100bp 민감도는 ±0.5억 달러 이내로 작지만 예금 &#x27;양&#x27;에는 노출)</li><li>대형 고객 입찰에서의 수수료율 압박, 국채 의무 청산·토큰화로 인한 청산·담보 업무 구조 변화</li><li>비용 규율 약화(AI·기술 투자 비용 비공개) 시 영업레버리지 소멸, 세전마진 33%(2024년 수준)로 회귀</li><li>운영·사이버 사고 또는 규제 자본 강화로 환원율 하락</li></ul></div>
+<div class="card"><div class="ct">촉매 (강세 시나리오로 가는 길)</div><ul class="risk"><li>4Q26 실적과 2027년 가이던스(2027-01 중순): 매출 성장·영업레버리지 지속 여부</li><li>2026-12-09 골드만삭스 금융 콘퍼런스 CEO 발표</li><li>중기 목표(세전마진 38%±, ROTCE 28%±) 상향 여부</li><li>2027년 스트레스테스트·SCB 결과와 환원 계획</li></ul></div></div>
+<div class="interp"><div class="ih">가정에 대한 메모 · 확인하지 못한 것</div><div>① 기계적 기준선(97달러)과의 차이: 기준선은 영업이익 N/A·마진 0%로 잡혀 ROE 보정 P/B·P/E 멀티플 위주로 계산했고, 장부 BVPS(58.43달러)를 쓰면서 ROE 16%를 적용했다. BNY의 장부자본 중 약 45%는 영업권·무형자산(유형 BVPS 32.22달러)이라 수익성은 ROTCE 29%로 보는 것이 맞고, 2026년 매출 +12~13%·EPS +25% 수준의 실적 개선(TTM EPS 9.05달러 vs 기준선이 쓴 2025년 7.4달러)도 기준선에 없었다. ② 컨센서스와의 관계: 기본 1년차 EPS(약 10.1~10.3달러)는 패키지의 2027 컨센서스 10.41달러와 비슷하다 — 입력이 아니라 사후 확인용. 매출 성장(NTM 7.2%, 이후 5~5.5%)은 컨센서스 +1y 5.0%보다 약간 높은데, 상반기 유기적 성장 4.5%(CFO)와 시장가치 상승을 더한 값이다. ③ 할인율 민감도: 엔진 자기자본비용(7.87%→8.39%)은 은행 치고 낮다(엔진 베타 0.73). ±1%p 시 적정가 158/244달러, 영구성장률 3% 시 172달러 — 판정은 할인율 +1%p에서도 현재가(146)를 웃돌지만 상승폭은 크게 줄어 결론은 &#x27;157~244달러 범위의 저평가&#x27;로 읽어야 한다. ④ 현재가가 맞으려면: 같은 기본 실적에서 자기자본비용이 약 10.2%(베타 약 1.35)여야 하거나(이때 시나리오 100/138/168, 가중 136), 엔진 할인율에서는 약세 시나리오(마진 33% 회귀, 성장 3%대)가 사실상 확정적이어야 한다(약세 141달러). 즉 시장은 이 회사의 초과 ROTCE가 오래 유지되지 않는다고 보거나 은행 위험을 엔진보다 높게 가격에 매기고 있다. ⑤ 단순화: AOCI −44.1억 달러(만기 시 장부로 환원)는 별도 가치로 넣지 않았고, 9/30 기준 TCE에서 12/6까지의 이익 누적(약 2개월)도 반영하지 않았다(둘 다 가치를 약간 높이는 방향). Issuer Services의 Trump Accounts 통과비용은 매출·비용이 함께 늘어 마진을 낮추는 항목으로, 38.5% 마진 가정에 포함된 것으로 본다. ⑥ 확인하지 못한 것: 최근 3개월 주가 −11%의 회사 고유 원인(8-K·뉴스에서 특이 사건을 찾지 못함 — 금리 상승에 따른 AOCI·자본비율 하락과 업종 흐름 가능성, 미확인), 수수료의 시장 민감도 공시치, 경쟁사(State Street·Northern Trust)의 최신 마진(강세 42% 마진의 업계 상한 근거는 BNY 자체 추세뿐).</div></div>
+<details class="dq"><summary>출처 15건 · 작성 Claude 주간 Valuation Desk</summary><ul class="risk"><li><a href="https://www.sec.gov/Archives/edgar/data/1390777/000139077726000120/bk-20260930.htm" target="_blank" rel="noopener nofollow">BNY Form 10-Q (3Q26, 2026-09-30) — 자본, AOCI, 세율, NII 금리 민감도</a> <span class="muted">2026-10-30</span></li><li><a href="https://www.sec.gov/Archives/edgar/data/1390777/000139077726000104/ex991_earningsreleasex3q26.htm" target="_blank" rel="noopener nofollow">BNY 3Q26 Earnings Release (8-K EX-99.1) — 매출·부문·BVPS·TBVPS·주식수</a> <span class="muted">2026-10-15</span></li><li><a href="https://www.sec.gov/Archives/edgar/data/1390777/000139077726000104/ex993_quarterlyupdatepre.htm" target="_blank" rel="noopener nofollow">BNY 3Q26 Quarterly Update presentation (EX-99.3) — 자사주 100억 달러 승인</a> <span class="muted">2026-10-15</span></li><li><a href="https://www.sec.gov/Archives/edgar/data/1390777/000139077726000071/ex991_earningsreleasex2q26.htm" target="_blank" rel="noopener nofollow">BNY 2Q26 Earnings Release (8-K EX-99.1)</a> <span class="muted">2026-07-15</span></li><li><a href="https://www.sec.gov/Archives/edgar/data/1390777/000139077726000042/ex991_earningsreleasex1q26.htm" target="_blank" rel="noopener nofollow">BNY 1Q26 Earnings Release (8-K EX-99.1) — 4Q25 실적 비교</a> <span class="muted">2026-04-16</span></li><li><a href="https://www.sec.gov/Archives/edgar/data/1390777/000139077726000042/ex993_quarterlyupdatepre.htm" target="_blank" rel="noopener nofollow">BNY 1Q26 Quarterly Update presentation (EX-99.3) — 중기 목표 세전마진 38%±·ROTCE 28%±, 2022~2025 추세</a> <span class="muted">2026-04-16</span></li><li><a href="https://www.sec.gov/Archives/edgar/data/1390777/000119312526281160/d137058d8k.htm" target="_blank" rel="noopener nofollow">BNY 8-K: 배당 19% 인상 계획, SCB 2.5% 하한</a> <span class="muted">2026-06-24</span></li><li><a href="https://www.sec.gov/Archives/edgar/data/1390777/000119312526436302/d17537d8k.htm" target="_blank" rel="noopener nofollow">BNY 8-K: Series O 우선주 발행</a> <span class="muted">2026-10-28</span></li><li><a href="https://www.sec.gov/Archives/edgar/data/1390777/000119312526358252/d417322d8k.htm" target="_blank" rel="noopener nofollow">BNY 8-K: Series F 우선주 상환</a> <span class="muted">2026-08-20</span></li><li><a href="https://www.sec.gov/Archives/edgar/data/1390777/000139077726000033/bk-20251231.htm" target="_blank" rel="noopener nofollow">BNY Form 10-K 2025 — 경쟁·위험요인</a> <span class="muted">2026-02-25</span></li><li><a href="https://www.webull.com/news/15758818116461568" target="_blank" rel="noopener nofollow">BNY (BNY) Q3 2026 Earnings Call Transcript (Motley Fool via Webull) — 2026 가이던스, Tier 1 5.5~6%, 유기적 성장 4.5%</a> <span class="muted">2026-10-15</span></li><li><a href="https://www.americanbanker.com/news/while-embedding-ai-everywhere-bny-wont-disclose-costs" target="_blank" rel="noopener nofollow">American Banker: While embedding AI &#x27;everywhere,&#x27; BNY won&#x27;t disclose costs</a> <span class="muted">2026-10-15</span></li><li><a href="https://finviz.com/news/403040/bny-reports-24-earnings-growth-and-beats-q3-forecasts-but-shares-fall-16" target="_blank" rel="noopener nofollow">Finviz: BNY Reports 24% Earnings Growth and Beats Q3 Forecasts, but Shares Fall 1.6%</a> <span class="muted">2026-10-15</span></li><li><a href="https://www.bny.com/corporate/global/en/about-us/newsroom/press-release/bny-aligns-leadership-to-accelerate-growth-in-wealth-solutions-130458.html" target="_blank" rel="noopener nofollow">BNY press release: BNY Aligns Leadership to Accelerate Growth in Wealth Solutions</a> <span class="muted">2026-01-27</span></li><li><a href="https://www.bny.com/corporate/global/en/about-us/newsroom/press-release/bny-to-speak-at-the-goldman-sachs-financial-services-conference-130482.html" target="_blank" rel="noopener nofollow">BNY to Speak at the Goldman Sachs Financial Services Conference [검색 요약]</a> <span class="muted">2026-11-17</span></li></ul></details><div class="sec" id="v1"><span class="sec-t">VALUATION 1 [종목 성격 분류 — 어떤 모델로 평가해야 하는가]</span><span class="sec-b"><span class="pill" style="background:#EDF1F8;color:#2C4C9C;">은행·대출형 금융</span></span></div>
+<div class="tk" style="border-left-color:#2C4C9C;"><div class="tk-h" style="color:#2C4C9C;">분류 근거</div>
+<div class="tk-t">은행·대출형 금융</div><ul style="margin:6px 0 0;padding-left:18px;"><li>산업 &#x27;Banks - Diversified&#x27;: 부채가 영업 원재료 → FCFF·EV 개념이 성립하지 않아 자기자본 기반 모델(RIM·P/B·P/E·DDM) 사용</li></ul>
+<div class="tk-x"><b>속성</b> · <span class="muted">특이 속성 없음</span></div></div>
+<div class="kpis"><div class="kpi"><div class="kl">시가총액</div><div class="kv" style="color:#1C1B19;">$104.74B</div><div class="ks">EV $15.70B</div></div><div class="kpi"><div class="kl">매출 (TTM)</div><div class="kv" style="color:#1C1B19;">$19.76B</div><div class="ks">NTM 성장 +12% · 과거 CAGR +7%</div></div><div class="kpi"><div class="kl">영업이익률</div><div class="kv" style="color:#B23B34;">N/A</div><div class="ks">5년 중앙값 N/A · 변동성 N/A</div></div><div class="kpi"><div class="kl">ROIC / ROE</div><div class="kv" style="color:#1C1B19;">N/A / 13.4%</div><div class="ks">WACC 7.9%</div></div><div class="kpi"><div class="kl">FCF 수익률</div><div class="kv" style="color:#2F7254;">4.9%</div><div class="ks">FCF $5.18B</div></div><div class="kpi"><div class="kl">순부채</div><div class="kv" style="color:#1C1B19;">-$94.37B</div><div class="ks">배당수익률 1.6% · 성향 31%</div></div></div><div class="sec" id="v2"><span class="sec-t">VALUATION 2 [기계적 모델 (교차검증) — 재무제표·컨센서스만으로 계산한 범위]</span><span class="sec-b"><span class="pill" style="background:#F6F0E2;color:#94630F;">기계적 기준선 $97.35</span><span class="pill" style="background:#EDF1F8;color:#2C4C9C;">통합 5개</span><span class="pill" style="background:#EDF4EF;color:#2F7254;">모델 간 편차 19%</span></span></div>
+<div class="card"><div class="ct">모델별 적정가 범위 (보수~낙관) · 세로선 = 현재가 / 통합 적정가</div>
+<div class="rg-l"><span class="rg-k"><i style="background:#2F7254;opacity:.85;"></i>기준값이 현재가보다 높음</span>
+<span class="rg-k"><i style="background:#B23B34;opacity:.85;"></i>기준값이 현재가보다 낮음</span>
+<span class="rg-k"><i style="background:#2C4C9C;opacity:.85;"></i>통합 범위</span>
+<span class="rg-k"><i style="background:#1C1B19;width:3px;"></i>모델 기준값</span>
+<span class="rg-k"><i style="background:none;border-left:2px dashed #94630F;width:2px;height:12px;"></i>현재가</span></div>
+<div class="ch" id="ffwrap"><canvas id="cFF"></canvas></div>
+<div class="muted" style="margin-top:6px;">상대가치·공식 평균 <b>$96.79</b> · 내재가치 평균 <b>$105.81</b> — 두 계열의 차이가 클수록 '시장 멀티플'과 '현금흐름 가치'가 다른 이야기를 하고 있다는 뜻.</div></div>
+<div class="card"><div class="ct">통합에 사용한 모델과 참고 모델</div>
+<div class="tw"><table class="rt"><thead><tr><th>모델</th><th>계열</th><th>보수</th><th>기준</th><th>낙관</th><th>가중치</th><th>현재가 대비</th><th>산출 근거 · 검증</th></tr></thead><tbody><tr><td data-label="모델"><b>초과이익 모델(RIM)</b></td><td data-label="계열"><div class="cv">초과이익</div></td><td data-label="보수"><div class="cv">$78.51</div></td><td data-label="기준"><div class="cv"><b>$88.51</b></div></td><td data-label="낙관"><div class="cv">$100.59</div></td><td data-label="가중치"><div class="cv"><b>27%</b></div></td><td data-label="현재가 대비"><div class="cv"><span style="color:#B23B34;font-weight:700;">-39.4%</span></div></td><td data-label="산출 근거 · 검증"><div class="cv"><div>순자산 55.08 + 초과이익(ROE 17.1% − 자기자본비용 7.9%)의 현재가치, 초과수익은 10년간 점진 소멸</div></div></td></tr><tr><td data-label="모델"><b>P/E 멀티플</b></td><td data-label="계열"><div class="cv">상대가치</div></td><td data-label="보수"><div class="cv">$77.58</div></td><td data-label="기준"><div class="cv"><b>$83.94</b></div></td><td data-label="낙관"><div class="cv">$107.05</div></td><td data-label="가중치"><div class="cv"><b>27%</b></div></td><td data-label="현재가 대비"><div class="cv"><span style="color:#B23B34;font-weight:700;">-42.6%</span></div></td><td data-label="산출 근거 · 검증"><div class="cv"><div>선행: NTM EPS 9.42 × 9.2배 (peer 선행 P/E 중앙값 9.6, 보정 0.96)</div><div>후행: EPS 7.40(GAAP) × 10.9배 (peer 후행 P/E 중앙값 11.3)</div></div></td></tr><tr><td data-label="모델"><b>P/B 멀티플 (ROE 보정)</b></td><td data-label="계열"><div class="cv">상대가치</div></td><td data-label="보수"><div class="cv">$82.14</div></td><td data-label="기준"><div class="cv"><b>$109.27</b></div></td><td data-label="낙관"><div class="cv">$139.49</div></td><td data-label="가중치"><div class="cv"><b>27%</b></div></td><td data-label="현재가 대비"><div class="cv"><span style="color:#B23B34;font-weight:700;">-25.2%</span></div></td><td data-label="산출 근거 · 검증"><div class="cv"><div>peer P/B 중앙값 1.52배 × ROE 보정 1.00</div><div>이론 P/B = (ROE 13.4% − g) ÷ (자기자본비용 7.9% − g) = 2.44배</div></div></td></tr><tr><td data-label="모델"><b>배당할인(DDM) · 다단계</b></td><td data-label="계열"><div class="cv">배당</div></td><td data-label="보수"><div class="cv">$110.64</div></td><td data-label="기준"><div class="cv"><b>$141.85</b></div></td><td data-label="낙관"><div class="cv">$188.98</div></td><td data-label="가중치"><div class="cv"><b>13%</b></div></td><td data-label="현재가 대비"><div class="cv"><span style="color:#B23B34;font-weight:700;">-2.9%</span></div></td><td data-label="산출 근거 · 검증"><div class="cv"><div>1단계 5년: 이익성장 10.0%→4.0% · 배당성향 31% / 이후 영구성장 · 성숙기 배당성향 66% (자기자본비용 7.9%)</div><div style="color:#94630F;">배당성향 31% — 배당이 잉여현금의 80~110% 일 때 DDM 이 가장 잘 맞는다 (그 미만은 과소평가 경향)</div></div></td></tr><tr><td data-label="모델"><b>그레이엄 공식</b></td><td data-label="계열"><div class="cv">공식</div></td><td data-label="보수"><div class="cv">$82.65</div></td><td data-label="기준"><div class="cv"><b>$98.69</b></div></td><td data-label="낙관"><div class="cv">$114.73</div></td><td data-label="가중치"><div class="cv"><b>5%</b></div></td><td data-label="현재가 대비"><div class="cv"><span style="color:#B23B34;font-weight:700;">-32.5%</span></div></td><td data-label="산출 근거 · 검증"><div class="cv"><div>EPS 7.40 × (8.5 + 2×5) × 4.4 ÷ AAA 회사채 수익률 6.12%</div></div></td></tr></tbody></table></div></div>
+<details class="dq"><summary>적용하지 않은 모델 13개와 그 이유</summary>
+<div class="tw"><table class="rt"><thead><tr><th>모델</th><th>계열</th><th>미적용 사유</th></tr></thead><tbody><tr><td data-label="모델">5년 DCF · 영구성장</td><td data-label="계열"><div class="cv">DCF</div></td><td data-label="미적용 사유"><div class="cv">금융업: 부채가 영업자산이라 FCFF·기업가치(EV) 개념 부적합</div></td></tr><tr><td data-label="모델">10년 DCF · 영구성장</td><td data-label="계열"><div class="cv">DCF</div></td><td data-label="미적용 사유"><div class="cv">금융업: 부채가 영업자산이라 FCFF·기업가치(EV) 개념 부적합</div></td></tr><tr><td data-label="모델">5년 DCF · EBITDA Exit</td><td data-label="계열"><div class="cv">DCF</div></td><td data-label="미적용 사유"><div class="cv">금융업: 부채가 영업자산이라 FCFF·기업가치(EV) 개념 부적합</div></td></tr><tr><td data-label="모델">10년 DCF · EBITDA Exit</td><td data-label="계열"><div class="cv">DCF</div></td><td data-label="미적용 사유"><div class="cv">금융업: 부채가 영업자산이라 FCFF·기업가치(EV) 개념 부적합</div></td></tr><tr><td data-label="모델">5년 DCF · Revenue Exit</td><td data-label="계열"><div class="cv">DCF</div></td><td data-label="미적용 사유"><div class="cv">금융업: 부채가 영업자산이라 FCFF·기업가치(EV) 개념 부적합</div></td></tr><tr><td data-label="모델">10년 DCF · Revenue Exit</td><td data-label="계열"><div class="cv">DCF</div></td><td data-label="미적용 사유"><div class="cv">금융업: 부채가 영업자산이라 FCFF·기업가치(EV) 개념 부적합</div></td></tr><tr><td data-label="모델">배당할인(DDM) · 안정성장</td><td data-label="계열"><div class="cv">배당</div></td><td data-label="미적용 사유"><div class="cv">배당성향 31%: 이익의 대부분을 유보 → 현재 배당만 영구 연장하는 안정성장 모형은 과소평가 (다단계 모형 사용)</div></td></tr><tr><td data-label="모델">수익력 가치(EPV)</td><td data-label="계열"><div class="cv">수익력</div></td><td data-label="미적용 사유"><div class="cv">금융업: 부채가 영업자산이라 FCFF·기업가치(EV) 개념 부적합</div></td></tr><tr><td data-label="모델">EV/EBITDA 멀티플</td><td data-label="계열"><div class="cv">상대가치</div></td><td data-label="미적용 사유"><div class="cv">금융업: 부채가 영업자산이라 FCFF·기업가치(EV) 개념 부적합</div></td></tr><tr><td data-label="모델">EV/Revenue 멀티플</td><td data-label="계열"><div class="cv">상대가치</div></td><td data-label="미적용 사유"><div class="cv">금융업: 부채가 영업자산이라 FCFF·기업가치(EV) 개념 부적합</div></td></tr><tr><td data-label="모델">P/S 멀티플</td><td data-label="계열"><div class="cv">상대가치</div></td><td data-label="미적용 사유"><div class="cv">금융업: 부채가 영업자산이라 FCFF·기업가치(EV) 개념 부적합</div></td></tr><tr><td data-label="모델">P/FFO (REIT)</td><td data-label="계열"><div class="cv">상대가치</div></td><td data-label="미적용 사유"><div class="cv">REIT 전용</div></td></tr><tr><td data-label="모델">피터 린치 공정가(PEG)</td><td data-label="계열"><div class="cv">공식</div></td><td data-label="미적용 사유"><div class="cv">이익 성장률 5%: PEG 는 성장주용 — 저성장 기업에는 과도하게 낮은 배수를 준다</div></td></tr></tbody></table></div></details><div class="sec" id="v3"><span class="sec-t">VALUATION 3 [핵심 가정 — 할인율과 전망]</span><span class="sec-b"><span class="pill" style="background:#EDF1F8;color:#2C4C9C;">자기자본비용 7.9%</span><span class="pill" style="background:#EDF1F8;color:#2C4C9C;">영구성장 4.0%</span></span></div>
+<div class="g2"><div class="card"><div class="ct">자본비용</div><div class="tw"><table class="rt"><thead><tr><th>항목</th><th>값</th><th>근거</th></tr></thead><tbody><tr><td data-label="항목">무위험금리 (미 10년물)</td><td data-label="값"><div class="cv">5.08%</div></td><td data-label="근거"><div class="cv">FRED DGS10</div></td></tr><tr><td data-label="항목">주식위험프리미엄 (ERP)</td><td data-label="값"><div class="cv">3.82%</div></td><td data-label="근거"><div class="cv">Damodaran 내재 ERP 최근 3개월 평균 3.82% (2026-12 현재 3.97%) — 시장이 지금 위험에 매기는 가격을 그대로 사용(시장 중립)</div></td></tr><tr><td data-label="항목">베타</td><td data-label="값"><div class="cv">0.73</div></td><td data-label="근거"><div class="cv">Blume 조정 회귀베타 50% + peer bottom-up 베타 50% · 회귀 0.996 · peer 무부채 0.37</div></td></tr><tr><td data-label="항목">규모 프리미엄</td><td data-label="값"><div class="cv">0.00%</div></td><td data-label="근거"><div class="cv">시가총액 구간별</div></td></tr><tr><td data-label="항목"><b>자기자본비용</b></td><td data-label="값"><div class="cv"><b>7.87%</b></div></td><td data-label="근거"><div class="cv">rf + β×ERP + 규모</div></td></tr></tbody></table></div></div>
+<div class="card"><div class="ct">전망 가정</div><div class="tw"><table class="rt"><thead><tr><th>항목</th><th>값</th><th>근거</th></tr></thead><tbody><tr><td data-label="항목">평가 기준</td><td data-label="값"><div class="cv">자기자본 기반</div></td><td data-label="근거"><div class="cv">산업 &#x27;Banks - Diversified&#x27;: 부채가 영업 원재료 → FCFF·EV 개념이 성립하지 않아 자기자본 기반 모델(RIM·P/B·P/E·DDM) 사용</div></td></tr><tr><td data-label="항목">영구성장률</td><td data-label="값"><div class="cv">4.0%</div></td><td data-label="근거"><div class="cv">무위험금리 − 1%p (2~4% 범위): 장기 명목 성장률은 무위험금리를 넘지 못한다</div></td></tr><tr><td data-label="항목">ROE / 주당순자산</td><td data-label="값"><div class="cv">13.4% / $55.08</div></td><td data-label="근거"><div class="cv">초과이익·P/B 모델 입력</div></td></tr><tr><td data-label="항목">주당배당 / 배당성향</td><td data-label="값"><div class="cv">$2.32 / 31%</div></td><td data-label="근거"><div class="cv">DDM 입력</div></td></tr></tbody></table></div></div></div><div class="sec" id="v5"><span class="sec-t">VALUATION 5 [Peer 비교 — 상대가치 모델의 기준]</span><span class="sec-b"><span class="pill" style="background:#EDF1F8;color:#2C4C9C;">peer 9개</span></span></div>
+<div class="card"><div class="ct">동종업계에서 시가총액이 가까운 순 (industry)</div>
+<div class="tw tsw"><table class="tsr"><thead><tr><th>종목</th><th>시총</th><th>P/E</th><th>선행 P/E</th><th>EV/EBITDA</th><th>EV/매출</th><th>P/B</th><th>매출성장</th><th>영업이익률</th></tr></thead><tbody><tr><td data-label="종목"><b>TD</b> <span class="muted">Toronto Dominion Bank </span></td><td data-label="시총">$182.79B</td><td data-label="P/E">15.7</td><td data-label="선행 P/E">12.7</td><td data-label="EV/EBITDA">—</td><td data-label="EV/매출">1.1</td><td data-label="P/B">2.10</td><td data-label="매출성장">+8%</td><td data-label="영업이익률">36%</td></tr><tr><td data-label="종목"><b>C</b> <span class="muted">Citigroup, Inc.</span></td><td data-label="시총">$192.98B</td><td data-label="P/E">11.4</td><td data-label="선행 P/E">8.9</td><td data-label="EV/EBITDA">—</td><td data-label="EV/매출">-0.8</td><td data-label="P/B">1.01</td><td data-label="매출성장">+8%</td><td data-label="영업이익률">32%</td></tr><tr><td data-label="종목"><b>WFC</b> <span class="muted">Wells Fargo &amp; Company</span></td><td data-label="시총">$241.92B</td><td data-label="P/E">11.3</td><td data-label="선행 P/E">10.1</td><td data-label="EV/EBITDA">—</td><td data-label="EV/매출">3.2</td><td data-label="P/B">1.52</td><td data-label="매출성장">+0%</td><td data-label="영업이익률">33%</td></tr><tr><td data-label="종목"><b>RY</b> <span class="muted">Royal Bank Of Canada</span></td><td data-label="시총">$260.73B</td><td data-label="P/E">16.6</td><td data-label="선행 P/E">13.6</td><td data-label="EV/EBITDA">—</td><td data-label="EV/매출">-1.2</td><td data-label="P/B">2.75</td><td data-label="매출성장">+7%</td><td data-label="영업이익률">46%</td></tr><tr><td data-label="종목"><b>BAC</b> <span class="muted">Bank of America Corpor</span></td><td data-label="시총">$322.93B</td><td data-label="P/E">11.2</td><td data-label="선행 P/E">9.0</td><td data-label="EV/EBITDA">—</td><td data-label="EV/매출">2.5</td><td data-label="P/B">1.19</td><td data-label="매출성장">+3%</td><td data-label="영업이익률">35%</td></tr><tr><td data-label="종목"><b>JPM</b> <span class="muted">JP Morgan Chase &amp; Co.</span></td><td data-label="시총">$844.09B</td><td data-label="P/E">13.3</td><td data-label="선행 P/E">12.4</td><td data-label="EV/EBITDA">—</td><td data-label="EV/매출">3.2</td><td data-label="P/B">2.40</td><td data-label="매출성장">+10%</td><td data-label="영업이익률">45%</td></tr><tr><td data-label="종목"><b>NTB</b> <span class="muted">Bank of N.T. Butterfie</span></td><td data-label="시총">$2.09B</td><td data-label="P/E">9.2</td><td data-label="선행 P/E">7.2</td><td data-label="EV/EBITDA">—</td><td data-label="EV/매출">-1.6</td><td data-label="P/B">1.87</td><td data-label="매출성장">+6%</td><td data-label="영업이익률">40%</td></tr><tr><td data-label="종목"><b>FRBT</b> <span class="muted">Forbright, Inc.</span></td><td data-label="시총">$916.3M</td><td data-label="P/E">—</td><td data-label="선행 P/E">7.6</td><td data-label="EV/EBITDA">—</td><td data-label="EV/매출">0.7</td><td data-label="P/B">0.92</td><td data-label="매출성장">+8%</td><td data-label="영업이익률">25%</td></tr><tr><td data-label="종목"><b>BCSO</b> <span class="muted">Bancorp Southern India</span></td><td data-label="시총">$87.7M</td><td data-label="P/E">10.6</td><td data-label="선행 P/E">—</td><td data-label="EV/EBITDA">—</td><td data-label="EV/매출">—</td><td data-label="P/B">1.06</td><td data-label="매출성장">—</td><td data-label="영업이익률">23%</td></tr><tr style="background:#F2F1EE;"><td data-label="종목"><b>peer 중앙값</b> <span class='muted'>(이상치 제외)</span></td><td data-label="시총">—</td><td data-label="P/E">11.3</td><td data-label="선행 P/E">9.6</td><td data-label="EV/EBITDA">—</td><td data-label="EV/매출">2.5</td><td data-label="P/B">1.52</td><td data-label="매출성장">+7%</td><td data-label="영업이익률">35%</td></tr><tr style="background:#F6F0E2;"><td data-label="종목"><b>BNY</b> <span class='muted'>(현재가 기준)</span></td><td data-label="시총">$104.74B</td><td data-label="P/E">19.7</td><td data-label="선행 P/E">15.5</td><td data-label="EV/EBITDA">—</td><td data-label="EV/매출">0.8</td><td data-label="P/B">2.7</td><td data-label="매출성장">+12%</td><td data-label="영업이익률">N/A</td></tr></tbody></table></div>
+<div class="muted" style="margin-top:6px;">멀티플은 peer 중앙값을 그대로 쓰지 않고 성장률·마진 차이만큼 보정해 적용한다 (보정 폭 0.6~1.8배 한도).</div></div><div class="sec" id="v6"><span class="sec-t">VALUATION 6 [방법 · 한계 · 출처]</span><span class="sec-b"></span></div>
+<div class="interp"><div class="ih">읽는 법</div><ul>
+<li><b>분류 → 모델 선택</b>: 업종과 재무 특성(성장률·수익성·변동성·배당)으로 종목 성격을 먼저 정하고, 그 성격에 맞는 모델에만 가중치를 준다. 맞지 않는 모델은 계산하더라도 '참고' 또는 '미적용'으로 분리한다.</li>
+<li><b>통합</b>: 성격별 기본 가중치 × 검증 체크(잔존가치 비중·Exit 내재 성장률·peer 표본 수) 신뢰도. 모델 간 중앙값에서 3배 이상 벗어난 모델은 가중치를 1/4 로 줄이고, 편차가 클수록 평균보다 중앙값에 무게를 둔다.</li>
+<li><b>불확실성</b>: 모델 수 · 모델 간 편차 · 종목 성격 · 데이터 충실도로 산정. 불확실성이 클수록 '적정 범위' 판정 밴드가 넓어진다.</li>
+<li><b>한계</b>: 재무제표와 컨센서스에 없는 것(신사업 옵션가치, 규제·소송, 경영진 변화)은 반영되지 않는다. 이월결손금·비영업자산·전환증권 희석은 단순화했다. 수급·옵션 포지션 분석(3-Layer 리포트)과는 독립된 축이다.</li>
+</ul></div>
+<details class="dq" open><summary>데이터·가정 관련 주의 1건</summary><ul class="wl"><li>TTM: 분기 4개 미확보 → 최근 연간 실적으로 대체</li></ul></details>
+<div class="foot">데이터: Yahoo Finance (재무제표·컨센서스·프로필) · Yahoo Industry peers (industry, 9개) · SEC EDGAR XBRL companyfacts (장기 이력) · FRED (10년물·AAA 회사채). 이 페이지는 공개 재무 데이터에 기반한 모델 산출물이며 투자 권유가 아닙니다. Smart Money Analyzer · Valuation v1</div>
+</div>
+<a href="#top" class="totop" aria-label="맨 위로">↑</a>
+<script id="val-data" type="application/json">{"price":146.13999938964844,"fair":191.75,"ccy":"$","ff":[{"name":"리서치 적정가 (약세~강세)","low":141.0,"mid":191.75,"high":237.2,"w":null,"agg":true},{"name":"시나리오 · 약세","low":138.885,"mid":141.0,"high":143.11499999999998,"w":0.25},{"name":"시나리오 · 기본","low":191.484,"mid":194.4,"high":197.31599999999997,"w":0.5},{"name":"시나리오 · 강세","low":233.642,"mid":237.2,"high":240.75799999999995,"w":0.25},{"name":"기계적 기준선 (통합)","low":83.6591727939343,"mid":97.34707200089603,"high":125.21266146647731,"w":null},{"name":"기계 · 초과이익 모델(RIM)","low":78.5085770254661,"mid":88.5061069974559,"high":100.58834300117366,"w":null},{"name":"기계 · P/E 멀티플","low":77.58012787782566,"mid":83.93715762078448,"high":107.05303298646822,"w":null},{"name":"기계 · P/B 멀티플 (ROE 보정)","low":82.13830821953991,"mid":109.27311508373887,"high":139.48735611547795,"w":null},{"name":"기계 · 배당할인(DDM) · 다단계","low":110.64431704939022,"mid":141.85070606101635,"high":188.97636423942652,"w":null},{"name":"기계 · 그레이엄 공식","low":82.6473528756964,"mid":98.6866945843282,"high":114.72603629295996,"w":null}]}</script>
+<script>
+(function(){
+const D=JSON.parse(document.getElementById('val-data').textContent||'{}');
+if(!D.ff||typeof Chart==='undefined')return;
+const F='-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+Chart.defaults.font.family=F;Chart.defaults.font.size=11;Chart.defaults.color='#1C1B19';
+Chart.defaults.plugins.legend.labels.font={family:F,size:11};
+Chart.defaults.plugins.tooltip.titleFont={family:F};Chart.defaults.plugins.tooltip.bodyFont={family:F};
+Chart.defaults.maintainAspectRatio=false;
+const G='#F2F1EE',BU='#2F7254',BE='#B23B34',WA='#94630F',IN='#2C4C9C',TX='#1C1B19',MU='#6E6A63';
+const a=(h,o)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${o})`;};
+const px=v=>v==null?'N/A':D.ccy+(Math.abs(v)>=1000?v.toLocaleString('en-US',{maximumFractionDigits:0}):v.toFixed(2));
+const big=v=>{if(v==null)return'N/A';const x=Math.abs(v),s=v<0?'-':'';return s+D.ccy+(x>=1e12?(x/1e12).toFixed(2)+'T':x>=1e9?(x/1e9).toFixed(1)+'B':(x/1e6).toFixed(0)+'M');};
+
+// 세로 기준선 (선형 x축 값 기준) + 라벨
+const vlines={id:'vlines',afterDatasetsDraw(c,_,o){if(!o||!o.lines)return;const ctx=c.ctx,ar=c.chartArea,sc=c.scales.x;ctx.save();
+ o.lines.forEach(l=>{if(l.v==null)return;let x=o.frac?ar.left+(ar.right-ar.left)*l.v:sc.getPixelForValue(l.v);
+  if(x<ar.left-1||x>ar.right+1)return;ctx.beginPath();ctx.setLineDash(l.dash||[]);ctx.lineWidth=l.w||2;ctx.strokeStyle=l.c;
+  ctx.moveTo(x,ar.top);ctx.lineTo(x,ar.bottom);ctx.stroke();ctx.setLineDash([]);
+  ctx.font='600 11px '+F;ctx.fillStyle=l.c;ctx.textBaseline='bottom';const w=ctx.measureText(l.t).width;
+  const left=x+w+6>ar.right;ctx.textAlign=left?'right':'left';ctx.fillText(l.t,left?x-4:x+4,ar.top-(l.row?14:2));});ctx.restore();}};
+// 모델 기준값(중앙) 눈금
+const midTicks={id:'midTicks',afterDatasetsDraw(c,_,o){if(!o||!o.mids)return;const ctx=c.ctx,sc=c.scales.x,ar=c.chartArea,meta=c.getDatasetMeta(0);ctx.save();
+ o.mids.forEach((v,i)=>{const b=meta.data[i];if(!b||v==null)return;const x=sc.getPixelForValue(v);if(x<ar.left||x>ar.right)return;
+  ctx.fillStyle=TX;ctx.fillRect(x-1.5,b.y-b.height/2-3,3,b.height+6);});ctx.restore();}};
+
+// ── 모델별 범위 (football field) ──
+(function(){
+ const ff=D.ff,el=document.getElementById('cFF');if(!el)return;
+ document.getElementById('ffwrap').style.height=(ff.length*30+70)+'px';
+ const his=ff.map(m=>m.high).sort((x,y)=>x-y);
+ const cap=Math.max(D.price,ff[0].high,his[Math.floor(his.length*0.8)])*1.3;
+ const cols=ff.map(m=>m.agg?a(IN,.85):a(m.mid>=D.price?BU:BE,.85));
+ new Chart(el,{type:'bar',plugins:[vlines,midTicks],
+  data:{labels:ff.map(m=>m.name+(m.w!=null?'  '+(m.w*100).toFixed(0)+'%':'')),
+   datasets:[{label:'보수~낙관 범위',data:ff.map(m=>[Math.max(m.low,0),Math.min(m.high,cap)]),backgroundColor:cols,
+    borderRadius:4,borderSkipped:false,barThickness:14}]},
+  options:{indexAxis:'y',layout:{padding:{top:30,right:12}},
+   scales:{x:{min:0,max:cap,grid:{color:G},ticks:{callback:v=>px(v)}},y:{grid:{display:false},ticks:{color:TX,font:{size:11.5}}}},
+   plugins:{legend:{display:false},
+    tooltip:{callbacks:{title:it=>ff[it[0].dataIndex].name,
+     label:it=>{const m=ff[it.dataIndex];return ['보수 '+px(m.low)+'  ·  기준 '+px(m.mid)+'  ·  낙관 '+px(m.high),
+      '현재가 대비 '+((m.mid/D.price-1)*100).toFixed(1)+'%'+(m.w!=null?'  ·  가중치 '+(m.w*100).toFixed(0)+'%':'')];}}},
+    vlines:{lines:[{v:D.price,c:WA,dash:[5,4],t:'현재가 '+px(D.price),row:1},{v:D.fair,c:IN,t:'적정가 '+px(D.fair)}]},
+    midTicks:{mids:ff.map(m=>m.mid)}}}});
+})();
+
+// ── 전망: 매출·FCFF (같은 단위·한 축) / 성장률·마진 (같은 % 축) ──
+if(D.pj&&document.getElementById('cPJ')){
+ const L=D.pj.map(r=>r.t+'Y');
+ new Chart(document.getElementById('cPJ'),{type:'bar',
+  data:{labels:L,datasets:[{label:'매출',data:D.pj.map(r=>r.rev),backgroundColor:a(IN,.85),borderRadius:4,maxBarThickness:22},
+   {label:'잉여현금흐름(FCFF)',data:D.pj.map(r=>r.fcff),backgroundColor:a(BU,.85),borderRadius:4,maxBarThickness:22}]},
+  options:{scales:{x:{grid:{display:false}},y:{grid:{color:G},ticks:{callback:v=>big(v)}}},
+   plugins:{legend:{position:'bottom',labels:{boxWidth:12}},tooltip:{mode:'index',intersect:false,callbacks:{label:it=>it.dataset.label+': '+big(it.raw)}}}}});
+ new Chart(document.getElementById('cGM'),{type:'line',
+  data:{labels:L,datasets:[{label:'매출 성장률',data:D.pj.map(r=>r.g*100),borderColor:IN,backgroundColor:IN,borderWidth:2,pointRadius:3,tension:.25},
+   {label:'영업이익률',data:D.pj.map(r=>r.m*100),borderColor:WA,backgroundColor:WA,borderWidth:2,pointRadius:3,tension:.25,borderDash:[5,3]}]},
+  options:{interaction:{mode:'index',intersect:false},scales:{x:{grid:{display:false}},y:{grid:{color:G},ticks:{callback:v=>v+'%'}}},
+   plugins:{legend:{position:'bottom',labels:{boxWidth:12}},tooltip:{callbacks:{label:it=>it.dataset.label+': '+it.raw.toFixed(1)+'%'}}}}});
+}
+
+// ── 몬테카를로 히스토그램 ──
+if(D.mc&&document.getElementById('cMC')){
+ const E=D.mc.edges,H=D.mc.hist,n=H.length,tot=H.reduce((s,x)=>s+x,0)||1;
+ const mid=H.map((_,i)=>(E[i]+E[i+1])/2);
+ const fr=v=>{if(v==null||v<E[0]||v>E[n])return null;return (v-E[0])/(E[n]-E[0]);};
+ new Chart(document.getElementById('cMC'),{type:'bar',plugins:[vlines],
+  data:{labels:mid.map(v=>px(v)),datasets:[{label:'시나리오 비중',data:H.map(x=>x/tot*100),
+   backgroundColor:mid.map(v=>a(v>=D.price?BU:BE,.85)),borderRadius:2,barPercentage:1,categoryPercentage:.92}]},
+  options:{layout:{padding:{top:30}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:7,maxRotation:0}},y:{grid:{color:G},ticks:{callback:v=>v+'%'}}},
+   plugins:{legend:{display:false},tooltip:{callbacks:{title:it=>px(E[it[0].dataIndex])+' ~ '+px(E[it[0].dataIndex+1]),label:it=>'시나리오의 '+it.raw.toFixed(1)+'%'}},
+    vlines:{frac:true,lines:[{v:fr(D.price),c:WA,dash:[5,4],t:'현재가 '+px(D.price),row:1},{v:fr(D.mc.p50),c:TX,t:'중앙값 '+px(D.mc.p50)}]}}}});
+}
+})();
+</script>
+</body></html>
