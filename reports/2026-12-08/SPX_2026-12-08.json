@@ -1,0 +1,833 @@
+{
+ "schema": 3,
+ "ticker": "SPX",
+ "date": "2026-12-08",
+ "price": 7257.0801,
+ "is_index": true,
+ "generated_at": "2026-12-09T02:14:29Z",
+ "prev_close": 7222.54,
+ "change_pct": 0.4782,
+ "headline": "[C 하락 40%] · 음감마 구간 진입 · 감마 플립 $7,628.30 아래",
+ "one_liner": "5일간 -2.0% 움직였고, 옵션 시장이 큰 폭의 갭에 대비하고 있어 하락 우위(40%)입니다.",
+ "short_take": "5일 -2.0% · 옵션 갭 대비 · 하락 40%",
+ "flow_board": [
+  {
+   "actor": "옵션 딜러 (감마)",
+   "action": "변동성 확대 쪽 헤지",
+   "evidence": "음감마 · Net GEX +$1.7M/1% · 플립 $7,628.30 · 콜월 N/A / 풋월 N/A",
+   "tag": "변동성↑",
+   "kind": "warn",
+   "strength": null
+  },
+  {
+   "actor": "옵션 신규 포지션",
+   "action": "신규 풋 매수(하락 대비) 증가",
+   "evidence": "풋/콜 거래량 1.58 vs OI 0.16 · 25델타 스큐 +8.5%p",
+   "tag": "하방",
+   "kind": "neg",
+   "strength": -0.5
+  },
+  {
+   "actor": "차트 추세 (후행)",
+   "action": "박스권",
+   "evidence": "이동평균 혼조 · RSI 44 · 거래량 30일 평균의 0.56배",
+   "tag": "하방",
+   "kind": "neg",
+   "strength": -0.282
+  }
+ ],
+ "watch_points": [
+  {
+   "kind": "pos",
+   "label": "위쪽 첫 관문",
+   "text": "1차 저항 $7,350.35 (+1.3%) — 종가로 넘어서면 다음 저항까지 길이 열립니다"
+  },
+  {
+   "kind": "neg",
+   "label": "아래쪽 첫 지지",
+   "text": "1차 지지 $6,970.11 (-4.0%) — 종가로 깨지면 다음 지지까지 열립니다"
+  },
+  {
+   "kind": "warn",
+   "label": "움직임 시작 신호",
+   "text": "거래량이 30일 평균의 150%를 넘고 볼린저밴드가 넓어지는지 (현재 0.56배)"
+  },
+  {
+   "kind": "info",
+   "label": "가까운 주요 일정",
+   "text": "2026-12-09 FOMC 금리 결정 (D-1)"
+  }
+ ],
+ "quality": {
+  "layers": {
+   "l3": {
+    "status": "OK",
+    "coverage": 91,
+    "missing": [
+     "콜월"
+    ],
+    "sources": [
+     "Yahoo option_chain (폴백, Greeks=BS 근사)"
+    ]
+   },
+   "l4": {
+    "status": "OK",
+    "coverage": 100,
+    "missing": [],
+    "sources": [
+     "Yahoo Finance (일봉)"
+    ]
+   },
+   "macro": {
+    "status": "OK",
+    "coverage": 100,
+    "missing": [],
+    "sources": [
+     "FRED (DFF·RRP·SOFR·IORB·WALCL·TGA·HY OAS·10Y)",
+     "Yahoo (DXY·WTI·VIX)"
+    ]
+   }
+  },
+  "score": 94,
+  "grade": "A"
+ },
+ "warnings": [
+  "l3/cboe_chain: https://cdn.cboe.com/api/global/delayed_quotes/options/_SPX.json: HTTP 403"
+ ],
+ "patterns": [],
+ "pattern_detail": {},
+ "macro_env": "NEUTRAL",
+ "macro": {
+  "score": -1,
+  "rows": [
+   {
+    "name": "Net Liquidity (Fed BS−TGA−RRP)",
+    "value": 5774.592,
+    "unit": "$B",
+    "change": -16.228,
+    "status": "NEUTRAL"
+   },
+   {
+    "name": "SOFR − IORB",
+    "value": 1.0,
+    "unit": "bp",
+    "change": null,
+    "status": "NEUTRAL"
+   },
+   {
+    "name": "Fed Funds (eff.)",
+    "value": 3.89,
+    "unit": "%",
+    "change": 0.01,
+    "status": "NEUTRAL"
+   },
+   {
+    "name": "RRP",
+    "value": 0.481,
+    "unit": "$B",
+    "change": 0.331,
+    "status": null
+   },
+   {
+    "name": "DXY (20d)",
+    "value": 104.733,
+    "unit": "",
+    "change": 3.033,
+    "status": "RESTRICTED"
+   },
+   {
+    "name": "VIX",
+    "value": 21.83,
+    "unit": "",
+    "change": null,
+    "status": "NEUTRAL"
+   },
+   {
+    "name": "HY OAS (20d)",
+    "value": 3.63,
+    "unit": "%",
+    "change": 29.0,
+    "status": "NEUTRAL"
+   },
+   {
+    "name": "WTI",
+    "value": 82.33,
+    "unit": "$",
+    "change": -5.2044,
+    "status": "NEUTRAL"
+   },
+   {
+    "name": "UST 10Y",
+    "value": 5.01,
+    "unit": "%",
+    "change": 17.0,
+    "status": null
+   }
+  ]
+ },
+ "scenarios": {
+  "A_bullish": 23.9,
+  "B_neutral": 35.8,
+  "C_bearish": 40.3,
+  "raw_score": -0.157,
+  "dispersion": 0.242,
+  "contributions": {
+   "L1": 0.0,
+   "L2": 0.0,
+   "L3": -0.123,
+   "L4": -0.034,
+   "macro": 0.0,
+   "patterns": 0.0
+  }
+ },
+ "phase": {
+  "p1_date": "2026-10-30 ~ 2026-12-01",
+  "p1_start": "2026-10-30",
+  "p1_end": "2026-12-01",
+  "p2_date": "2026-12-02 ~ 2026-12-11",
+  "p2_start": "2026-12-02",
+  "p2_end": "2026-12-11",
+  "p3_date": "2026-12-14 ~ 2026-12-24",
+  "p3_direction": "DOWNWARD",
+  "p3_target_hi": 7350.3501,
+  "p3_target_hi2": 7448.1301,
+  "p3_target_lo": 6970.1099,
+  "p3_target_lo2": 6882.6602,
+  "p3_bb_width": 8.8938,
+  "p1_return_pct": -4.0955,
+  "regime": {
+   "segments": [
+    {
+     "state": "MARKUP",
+     "state_ko": "매수 주도",
+     "start": "2026-07-28",
+     "end": "2026-08-10",
+     "days": 10,
+     "ret_pct": 4.585477210044697,
+     "flow_adv_pct": 118.04760532494853,
+     "flow_per_day": 11.804760532494853,
+     "dp_avg": null,
+     "short_avg": null,
+     "ctb_chg": null,
+     "inst_sum": null,
+     "inst_days": 0,
+     "l1_major": null,
+     "l1_major_n": 0,
+     "report_days": 0,
+     "evidence": [],
+     "confirm": null,
+     "confirm_n": "근거 없음"
+    },
+    {
+     "state": "DISTRIBUTION",
+     "state_ko": "분산",
+     "start": "2026-08-11",
+     "end": "2026-08-28",
+     "days": 14,
+     "ret_pct": -0.5333356341573836,
+     "flow_adv_pct": -356.75902847544296,
+     "flow_per_day": -25.482787748245926,
+     "dp_avg": null,
+     "short_avg": null,
+     "ctb_chg": null,
+     "inst_sum": null,
+     "inst_days": 0,
+     "l1_major": null,
+     "l1_major_n": 0,
+     "report_days": 0,
+     "evidence": [],
+     "confirm": null,
+     "confirm_n": "근거 없음"
+    },
+    {
+     "state": "NEUTRAL",
+     "state_ko": "관망",
+     "start": "2026-08-31",
+     "end": "2026-10-07",
+     "days": 27,
+     "ret_pct": 1.1671817670912077,
+     "flow_adv_pct": 101.45225592650307,
+     "flow_per_day": 3.7574909602408546,
+     "dp_avg": null,
+     "short_avg": null,
+     "ctb_chg": null,
+     "inst_sum": null,
+     "inst_days": 0,
+     "l1_major": null,
+     "l1_major_n": 0,
+     "report_days": 0,
+     "evidence": [],
+     "confirm": null,
+     "confirm_n": "근거 없음"
+    },
+    {
+     "state": "ACCUMULATION",
+     "state_ko": "매집",
+     "start": "2026-10-08",
+     "end": "2026-10-15",
+     "days": 6,
+     "ret_pct": -0.739703436438488,
+     "flow_adv_pct": 110.64730901794975,
+     "flow_per_day": 18.441218169658292,
+     "dp_avg": null,
+     "short_avg": null,
+     "ctb_chg": null,
+     "inst_sum": null,
+     "inst_days": 0,
+     "l1_major": null,
+     "l1_major_n": 0,
+     "report_days": 0,
+     "evidence": [],
+     "confirm": null,
+     "confirm_n": "근거 없음"
+    },
+    {
+     "state": "MARKDOWN",
+     "state_ko": "매도 주도",
+     "start": "2026-10-16",
+     "end": "2026-10-20",
+     "days": 3,
+     "ret_pct": -0.4066372695554543,
+     "flow_adv_pct": -110.53820928915219,
+     "flow_per_day": -36.84606976305073,
+     "dp_avg": null,
+     "short_avg": null,
+     "ctb_chg": null,
+     "inst_sum": null,
+     "inst_days": 0,
+     "l1_major": null,
+     "l1_major_n": 0,
+     "report_days": 0,
+     "evidence": [],
+     "confirm": null,
+     "confirm_n": "근거 없음"
+    },
+    {
+     "state": "NEUTRAL",
+     "state_ko": "관망",
+     "start": "2026-10-21",
+     "end": "2026-10-29",
+     "days": 7,
+     "ret_pct": 0.10139697504512046,
+     "flow_adv_pct": 132.20820087609678,
+     "flow_per_day": 18.886885839442396,
+     "dp_avg": null,
+     "short_avg": null,
+     "ctb_chg": null,
+     "inst_sum": null,
+     "inst_days": 0,
+     "l1_major": null,
+     "l1_major_n": 0,
+     "report_days": 0,
+     "evidence": [],
+     "confirm": null,
+     "confirm_n": "근거 없음"
+    },
+    {
+     "state": "MARKDOWN",
+     "state_ko": "매도 주도",
+     "start": "2026-10-30",
+     "end": "2026-12-01",
+     "days": 22,
+     "ret_pct": -4.095517659171488,
+     "flow_adv_pct": -196.8243887894526,
+     "flow_per_day": -8.9465631267933,
+     "dp_avg": null,
+     "short_avg": null,
+     "ctb_chg": null,
+     "inst_sum": null,
+     "inst_days": 0,
+     "l1_major": null,
+     "l1_major_n": 0,
+     "report_days": 12,
+     "evidence": [],
+     "confirm": null,
+     "confirm_n": "근거 없음"
+    },
+    {
+     "state": "ACCUMULATION",
+     "state_ko": "매집",
+     "start": "2026-12-02",
+     "end": "2026-12-08",
+     "days": 5,
+     "ret_pct": -1.9869818927997107,
+     "flow_adv_pct": 6.7817148900996065,
+     "flow_per_day": 1.3563429780199212,
+     "dp_avg": null,
+     "short_avg": null,
+     "ctb_chg": null,
+     "inst_sum": null,
+     "inst_days": 0,
+     "l1_major": null,
+     "l1_major_n": 0,
+     "report_days": 5,
+     "evidence": [],
+     "confirm": null,
+     "confirm_n": "근거 없음"
+    }
+   ],
+   "timeline": [
+    {
+     "start": "2026-04-01",
+     "end": "2026-05-12",
+     "state": "MARKUP"
+    },
+    {
+     "start": "2026-05-13",
+     "end": "2026-05-22",
+     "state": "ACCUMULATION"
+    },
+    {
+     "start": "2026-05-26",
+     "end": "2026-06-02",
+     "state": "MARKUP"
+    },
+    {
+     "start": "2026-06-03",
+     "end": "2026-06-11",
+     "state": "MARKDOWN"
+    },
+    {
+     "start": "2026-06-12",
+     "end": "2026-06-23",
+     "state": "DISTRIBUTION"
+    },
+    {
+     "start": "2026-06-24",
+     "end": "2026-06-30",
+     "state": "NEUTRAL"
+    },
+    {
+     "start": "2026-07-01",
+     "end": "2026-07-08",
+     "state": "MARKUP"
+    },
+    {
+     "start": "2026-07-09",
+     "end": "2026-07-16",
+     "state": "ACCUMULATION"
+    },
+    {
+     "start": "2026-07-17",
+     "end": "2026-07-27",
+     "state": "MARKDOWN"
+    },
+    {
+     "start": "2026-07-28",
+     "end": "2026-08-10",
+     "state": "MARKUP"
+    },
+    {
+     "start": "2026-08-11",
+     "end": "2026-08-28",
+     "state": "DISTRIBUTION"
+    },
+    {
+     "start": "2026-08-31",
+     "end": "2026-10-07",
+     "state": "NEUTRAL"
+    },
+    {
+     "start": "2026-10-08",
+     "end": "2026-10-15",
+     "state": "ACCUMULATION"
+    },
+    {
+     "start": "2026-10-16",
+     "end": "2026-10-20",
+     "state": "MARKDOWN"
+    },
+    {
+     "start": "2026-10-21",
+     "end": "2026-10-29",
+     "state": "NEUTRAL"
+    },
+    {
+     "start": "2026-10-30",
+     "end": "2026-12-01",
+     "state": "MARKDOWN"
+    },
+    {
+     "start": "2026-12-02",
+     "end": "2026-12-08",
+     "state": "ACCUMULATION"
+    }
+   ],
+   "current": {
+    "state": "ACCUMULATION",
+    "state_ko": "매집",
+    "start": "2026-12-02",
+    "end": "2026-12-08",
+    "days": 5,
+    "ret_pct": -1.9869818927997107,
+    "flow_adv_pct": 6.7817148900996065,
+    "flow_per_day": 1.3563429780199212,
+    "dp_avg": null,
+    "short_avg": null,
+    "ctb_chg": null,
+    "inst_sum": null,
+    "inst_days": 0,
+    "l1_major": null,
+    "l1_major_n": 0,
+    "report_days": 5,
+    "evidence": [],
+    "confirm": null,
+    "confirm_n": "근거 없음",
+    "median_days": 8,
+    "overdue": false,
+    "tentative": false,
+    "samples": 11,
+    "contradicted": false,
+    "emerging": null
+   },
+   "previous": {
+    "state": "MARKDOWN",
+    "state_ko": "매도 주도",
+    "start": "2026-10-30",
+    "end": "2026-12-01",
+    "days": 22,
+    "ret_pct": -4.095517659171488,
+    "flow_adv_pct": -196.8243887894526,
+    "flow_per_day": -8.9465631267933,
+    "dp_avg": null,
+    "short_avg": null,
+    "ctb_chg": null,
+    "inst_sum": null,
+    "inst_days": 0,
+    "l1_major": null,
+    "l1_major_n": 0,
+    "report_days": 12,
+    "evidence": [],
+    "confirm": null,
+    "confirm_n": "근거 없음"
+   },
+   "next": {
+    "state": "MARKDOWN",
+    "state_ko": "매도 주도",
+    "prob": 37.4,
+    "probs": {
+     "MARKDOWN": 37.4,
+     "MARKUP": 33.5,
+     "NEUTRAL": 15.6,
+     "DISTRIBUTION": 13.5
+    },
+    "emp_n": 11,
+    "emp_top": [
+     "MARKDOWN",
+     5
+    ],
+    "emp_hits": 5,
+    "median_days": 9
+   },
+   "p2_end": "2026-12-11",
+   "p3_start": "2026-12-14",
+   "p3_end": "2026-12-24",
+   "base": {
+    "dp": null,
+    "short": null
+   },
+   "n_segments": 42
+  },
+  "catalysts": [
+   {
+    "date": "2026-12-09",
+    "event": "FOMC 금리 결정",
+    "significance": "HIGH",
+    "kind": "macro",
+    "days_until": 1,
+    "trading_days_until": 1
+   },
+   {
+    "date": "2026-12-18",
+    "event": "쿼드러플 위칭 (분기 만기)",
+    "significance": "HIGH",
+    "kind": "opex",
+    "days_until": 10,
+    "trading_days_until": 8
+   },
+   {
+    "date": "2026-12-24",
+    "event": "조기 폐장 (13:00 ET)",
+    "significance": "LOW",
+    "kind": "holiday",
+    "days_until": 16,
+    "trading_days_until": 12
+   }
+  ]
+ },
+ "levels": [
+  {
+   "type": "52W High",
+   "price": 7844.52,
+   "dist_pct": 8.0947,
+   "significance": "LOW"
+  },
+  {
+   "type": "Volume POC (60d)",
+   "price": 7732.303,
+   "dist_pct": 6.5484,
+   "significance": "MED"
+  },
+  {
+   "type": "BB Upper",
+   "price": 7661.8464,
+   "dist_pct": 5.5775,
+   "significance": "LOW"
+  },
+  {
+   "type": "GEX Flip",
+   "price": 7628.3043,
+   "dist_pct": 5.1153,
+   "significance": "HIGH"
+  },
+  {
+   "type": "SMA 50",
+   "price": 7542.0366,
+   "dist_pct": 3.9266,
+   "significance": "MED"
+  },
+  {
+   "type": "Expected Move ↑",
+   "price": 7448.1301,
+   "dist_pct": 2.6326,
+   "significance": "MED"
+  },
+  {
+   "type": "Key Resistance",
+   "price": 7421.5,
+   "dist_pct": 2.2656,
+   "significance": "MED"
+  },
+  {
+   "type": "SMA 200",
+   "price": 7370.9222,
+   "dist_pct": 1.5687,
+   "significance": "MED"
+  },
+  {
+   "type": "Immediate Resistance",
+   "price": 7350.3501,
+   "dist_pct": 1.2852,
+   "significance": "HIGH"
+  },
+  {
+   "type": "Current Price",
+   "price": 7257.0801,
+   "dist_pct": 0.0,
+   "significance": "—"
+  },
+  {
+   "type": "Expected Move ↓",
+   "price": 7066.0301,
+   "dist_pct": -2.6326,
+   "significance": "MED"
+  },
+  {
+   "type": "BB Lower",
+   "price": 7009.4275,
+   "dist_pct": -3.4126,
+   "significance": "LOW"
+  },
+  {
+   "type": "Immediate Support",
+   "price": 6970.1099,
+   "dist_pct": -3.9543,
+   "significance": "HIGH"
+  },
+  {
+   "type": "Key Support",
+   "price": 6882.6602,
+   "dist_pct": -5.1594,
+   "significance": "MED"
+  },
+  {
+   "type": "52W Low",
+   "price": 6316.9102,
+   "dist_pct": -12.9552,
+   "significance": "LOW"
+  },
+  {
+   "type": "Max Pain",
+   "price": 5125.0,
+   "dist_pct": -29.3793,
+   "significance": "MED"
+  },
+  {
+   "type": "Monthly Max Pain",
+   "price": 5125.0,
+   "dist_pct": -29.3793,
+   "significance": "MED"
+  }
+ ],
+ "l1": {
+  "scenario": "N/A",
+  "signal": "NEUTRAL",
+  "confidence": 0.0,
+  "score": 0.0,
+  "dp_pct": null,
+  "dp_avg20": null,
+  "dp_ratio": null,
+  "dp_class": null,
+  "delta_total": null,
+  "obv_strength": null,
+  "divergence": null,
+  "obv_source": null,
+  "window_days": null,
+  "acc20": null,
+  "vwap5": null,
+  "vwap_dist_pct": null,
+  "delta_inst": null,
+  "delta_pro": null,
+  "delta_retail": null,
+  "iar": null,
+  "dp_vwap": null,
+  "dp_vwap_dist_pct": null,
+  "off_vol_ratio": null,
+  "cumulative_daily": null,
+  "dp_series": null,
+  "ats": null,
+  "flow": null
+ },
+ "l2": {
+  "scenario": "N/A",
+  "signal": "NEUTRAL",
+  "confidence": 0.0,
+  "score": 0.0,
+  "case": null,
+  "short_pct_latest": null,
+  "short_avg_14d": null,
+  "short_slope": null,
+  "slope_dir": null,
+  "anomaly_z": null,
+  "short_shares": null,
+  "est_short_total": null,
+  "ctb_fee": null,
+  "ctb_delta_pct": null,
+  "shares_available": null,
+  "available_capped": null,
+  "avail_delta_pct": null,
+  "borrow_source": null,
+  "htb_class": null,
+  "low_ctb_paradox": null,
+  "short_series": null,
+  "borrow_series": null,
+  "short_interest": null
+ },
+ "l3": {
+  "scenario": "VOLATILITY_EXPANSION",
+  "signal": "BEARISH",
+  "confidence": 0.7,
+  "score": -0.585,
+  "expiry": "2026-12-18",
+  "dte": 10,
+  "max_pain": 5125.0,
+  "max_pain_dist_pct": 41.6016,
+  "monthly_expiry": "2026-12-18",
+  "monthly_max_pain": 5125.0,
+  "pc_oi": 0.1566,
+  "pc_vol": 1.584,
+  "pc_vol_adj": 1.584,
+  "skew": 0.1468,
+  "skew_25d": 8.5345,
+  "atm_iv": 0.2003,
+  "iv30": null,
+  "term_structure": null,
+  "expected_move": 191.05,
+  "expected_move_pct": 2.6326,
+  "net_gex": 1680740.5495,
+  "net_gex_weighted": -967892.139,
+  "flip_zone": 7628.3043,
+  "flip_status": "FOUND",
+  "gamma_regime": "POSITIVE",
+  "call_wall": null,
+  "put_wall": null,
+  "oi_total": 9540.0,
+  "oi_trend_pct": 5289.8305,
+  "binary_event": true,
+  "source": "yahoo_fallback",
+  "pinning": {
+   "expiry": "2026-12-08",
+   "max_pain": 7430.0,
+   "dist_pct": 2.3273206174293404,
+   "status": "BREAKAWAY"
+  }
+ },
+ "l4": {
+  "scenario": "RANGE_BOUND",
+  "signal": "BEARISH",
+  "confidence": 0.8,
+  "score": -0.2818,
+  "ma_alignment": "MIXED",
+  "sma20": 7335.637,
+  "sma50": 7542.0366,
+  "sma200": 7370.9222,
+  "ema9": 7299.3973,
+  "ema21": 7354.266,
+  "rsi14": 43.5855,
+  "atr14": 123.8541,
+  "atr_pct": 1.7067,
+  "bb_upper": 7661.8464,
+  "bb_lower": 7009.4275,
+  "bb_width_pct": 8.8938,
+  "bb_width_pctile": 89.6825,
+  "bb_position": 0.3796,
+  "immediate_resistance": 7350.3501,
+  "immediate_support": 6970.1099,
+  "key_resistance": 7421.5,
+  "key_support": 6882.6602,
+  "support_source": [
+   "90d 스윙",
+   "90d 스윙"
+  ],
+  "resistance_source": [
+   "90d 스윙",
+   "90d 스윙"
+  ],
+  "below_all_swing_lows": false,
+  "vol_ratio30": 0.5629,
+  "high_52w": 7844.52,
+  "low_52w": 6316.9102
+ },
+ "events": [
+  {
+   "date": "2026-12-09",
+   "event": "FOMC 금리 결정",
+   "significance": "HIGH",
+   "kind": "macro",
+   "days_until": 1,
+   "trading_days_until": 1
+  },
+  {
+   "date": "2026-12-18",
+   "event": "쿼드러플 위칭 (분기 만기)",
+   "significance": "HIGH",
+   "kind": "opex",
+   "days_until": 10,
+   "trading_days_until": 8
+  },
+  {
+   "date": "2026-12-24",
+   "event": "조기 폐장 (13:00 ET)",
+   "significance": "LOW",
+   "kind": "holiday",
+   "days_until": 16,
+   "trading_days_until": 12
+  },
+  {
+   "date": "2026-12-25",
+   "event": "미국 증시 휴장",
+   "significance": "MED",
+   "kind": "holiday",
+   "days_until": 17,
+   "trading_days_until": 12
+  },
+  {
+   "date": "2027-01-01",
+   "event": "미국 증시 휴장",
+   "significance": "MED",
+   "kind": "holiday",
+   "days_until": 24,
+   "trading_days_until": 16
+  }
+ ]
+}
