@@ -114,10 +114,19 @@ def _frame(df) -> Dict[str, Dict[str, float]]:
     return out
 
 
-def _periods(inc: Dict, cf: Dict, bs: Dict, fx: float) -> List[Dict[str, Any]]:
+def _periods(inc: Dict, cf: Dict, bs: Dict, fx: float, stubs: Optional[List[str]] = None) -> List[Dict[str, Any]]:
+    """기간별 행. 실적 발표 직후 Yahoo 는 매출·EPS·주식수만 담긴 분기를 먼저 올리고 재무상태표·현금흐름은 며칠~몇 주 뒤에
+    채운다. 그런 미완성 기간(영업이익·세전이익·순이익이 모두 없고 재무상태표·현금흐름도 없음)은 버리고 `stubs` 에 적는다 —
+    남겨 두면 TTM 에서 영업이익이 빠져 금융업으로 잘못 분류된다. 은행은 순이익·재무상태표가 있어 해당하지 않는다."""
     ends = sorted(set().union(*[set(v) for v in inc.values()] or [set()]))
     rows: List[Dict[str, Any]] = []
     for end in ends:
+        if not any(end in v for v in bs.values()) and not any(end in v for v in cf.values()) and not any(
+                end in (inc.get(nm) or {}) for key, names in _INCOME if key in ("op_income", "pretax", "net_income")
+                for nm in names):
+            if stubs is not None:
+                stubs.append(end)
+            continue
         r: Dict[str, Any] = {"end": end}
         for table, spec in ((inc, _INCOME), (cf, _CASH), (bs, _BALANCE)):
             for key, names in spec:
@@ -431,10 +440,16 @@ def fetch(symbol: str, yft=None) -> Dict[str, Any]:
             warnings.append(f"{name}: {str(e)[:100]}")
             return {}
 
-    annual = _periods(stmt("income_stmt"), stmt("cashflow"), stmt("balance_sheet"), fx)
-    quarters = _periods(stmt("quarterly_income_stmt"), stmt("quarterly_cashflow"), stmt("quarterly_balance_sheet"), fx)
+    stubs: List[str] = []
+    annual = _periods(stmt("income_stmt"), stmt("cashflow"), stmt("balance_sheet"), fx, stubs)
+    quarters = _periods(stmt("quarterly_income_stmt"), stmt("quarterly_cashflow"), stmt("quarterly_balance_sheet"), fx, stubs)
     if not annual and not quarters:
         raise FetchError("Yahoo: 재무제표 없음")
+    last = max([r["end"] for r in quarters + annual] or [""])
+    pending = max([e for e in stubs if e > last] or [""]) or None
+    if pending:
+        warnings.append(f"최신 기간 {pending}: 매출·EPS만 반영되고 재무상태표·현금흐름 미반영(Yahoo 반영 대기) → 제외, "
+                        f"직전 완성 기간 {last} 기준. 다음 실행에서 다시 수집")
     ttm, ttm_src = _ttm(quarters, annual)
     if ttm_src != "quarters":
         warnings.append("TTM: 분기 4개 미확보 → 최근 연간 실적으로 대체")
@@ -492,7 +507,8 @@ def fetch(symbol: str, yft=None) -> Dict[str, Any]:
 
     return {
         "schema": SCHEMA, "ticker": symbol.upper(), "fetched": datetime.now(timezone.utc).date().isoformat(),
-        "incomplete": len(peers) < 3 or "rev" not in est,   # 다음 실행에서 다시 시도 (호출 제한·일시 누락 대비)
+        "incomplete": len(peers) < 3 or "rev" not in est or bool(pending),   # 다음 실행에서 다시 시도 (호출 제한·일시 누락·재무 반영 대기)
+        "pending_period": pending,          # 발표됐지만 재무제표가 아직 채워지지 않은 기간 (리서치 갱신은 이것이 채워진 뒤)
         "next_earnings": next_earn, "profile": profile, "market": market,
         "annual": annual[-6:], "quarters": quarters[-8:], "ttm": ttm, "ttm_source": ttm_src,
         "estimates": est, "peers": peers, "peer_scope": peer_scope, "long": long,

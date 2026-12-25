@@ -386,11 +386,13 @@ def plan(tickers: List[str], today: Optional[str] = None, fetch: bool = True,
         why, action = "", "OK"
         latest_end = anchor_end
         dates = [str(Fa.get("next_earnings") or "")[:10]]
+        pending = None
         if fetch:
             try:
                 Fl = FN.load(T)
                 latest_end = str((Fl.get("ttm") or {}).get("end") or "")
                 dates.append(str(Fl.get("next_earnings") or "")[:10])
+                pending = Fl.get("pending_period")
             except Exception as e:  # noqa: BLE001
                 why = f"최신 재무 조회 실패({str(e)[:60]}) — 실적 여부는 예정일로만 판단"
         passed = sorted(d for d in dates if d and as_of and as_of <= d < day.isoformat())
@@ -398,6 +400,9 @@ def plan(tickers: List[str], today: Optional[str] = None, fetch: bool = True,
         ra = str(R.get("refresh_after") or "")[:10]
         if latest_end and anchor_end and latest_end > anchor_end:
             action, why = "EARNINGS", f"새 분기 재무제표 {latest_end} (리서치 기준 {anchor_end})"
+        elif passed and pending and pending > anchor_end:
+            # 발표는 됐지만 재무제표가 아직 데이터에 없다: 지금 갱신하면 새 리서치가 직전 분기 재무와 짝이 된다 → 다음 실행으로 미룸
+            action, why = "OK", f"실적 발표({passed[-1]}) 후 {pending} 재무제표 반영 대기 — 재계산만, 갱신은 반영 뒤"
         elif passed:
             action, why = "EARNINGS", f"예정된 실적 발표일 {passed[-1]} 경과"
         elif ra and as_of and as_of < ra < day.isoformat():

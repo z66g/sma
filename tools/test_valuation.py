@@ -74,6 +74,20 @@ def models(v):
 def main() -> int:
     rf = 0.043
 
+    # ── 0. 재무 수집: 실적 발표 직후의 미완성 분기(매출·EPS만) 제외 ──
+    from smartmoney import fundamentals as FN
+    ends = ["2026-04-30", "2026-07-31", "2026-10-31"]
+    inc = {"Total Revenue": {e: 10e9 for e in ends}, "Diluted EPS": {e: 1.0 for e in ends},
+           "Operating Income": {e: 3e9 for e in ends[:2]}, "Net Income": {e: 2e9 for e in ends[:2]}}
+    bs = {"Total Assets": {e: 50e9 for e in ends[:2]}}
+    cf = {"Operating Cash Flow": {e: 2.5e9 for e in ends[:2]}}
+    stubs: list = []
+    rows = FN._periods(inc, cf, bs, 1.0, stubs)
+    check("재무 수집: 매출·EPS만 있는 최신 분기는 제외하고 기록", [r["end"] for r in rows] == ends[:2] and stubs == ["2026-10-31"],
+          f"{[r['end'] for r in rows]} {stubs}")
+    bank = FN._periods({"Total Revenue": {ends[0]: 5e9}, "Net Income": {ends[0]: 1e9}}, {}, {"Total Assets": {ends[0]: 9e10}}, 1.0, [])
+    check("재무 수집: 영업이익 없는 은행 분기는 유지", len(bank) == 1 and bank[0]["ebit"] is None)
+
     # ── 1. 분류 ──
     cases = [
         ("성숙·현금창출", make(), "MATURE_COMPOUNDER"),
@@ -440,6 +454,17 @@ def main() -> int:
         (VD.RESEARCH_DIR / "TEST.fin.json").write_text(json.dumps({"ttm": {"end": "2026-09-30"}}), encoding="utf-8")
         check("주간 계획: refresh_after 경과 → EVENT", VD.plan(["TEST"], today="2026-12-10", fetch=False)[0]["action"] == "EVENT"
               and VD.plan(["TEST"], today="2026-12-05", fetch=False)[0]["action"] == "OK")
+        # 실적 발표 직후: 최신 분기 재무제표가 미완성이면 갱신을 미루고, 채워지면 갱신
+        (VD.RESEARCH_DIR / "TEST.fin.json").write_text(json.dumps({"ttm": {"end": "2026-09-30"}, "next_earnings": "2026-11-10"}), encoding="utf-8")
+        _load = VD.FN.load
+        try:
+            VD.FN.load = lambda T: {"ttm": {"end": "2026-09-30"}, "pending_period": "2026-12-31", "next_earnings": "2026-11-10"}
+            r = VD.plan(["TEST"], today="2026-11-12", fetch=True)[0]
+            check("주간 계획: 발표 후 재무제표 반영 대기 → 갱신 미룸(OK)", r["action"] == "OK" and "반영 대기" in r["why"], str(r))
+            VD.FN.load = lambda T: {"ttm": {"end": "2026-12-31"}, "next_earnings": "2027-02-10"}
+            check("주간 계획: 재무제표 반영 뒤 → EARNINGS", VD.plan(["TEST"], today="2026-11-12", fetch=True)[0]["action"] == "EARNINGS")
+        finally:
+            VD.FN.load = _load
         VD.publish("MECH", V.evaluate(make(), None, rf, None, "x"))
         check("기계적 기준선만 있는 종목은 SMA 에 적정가로 노출되지 않음", VD.read_published("MECH", 50.0) is None)
         check("미발행 종목 → None", VD.read_published("NOPE", 10.0) is None)
