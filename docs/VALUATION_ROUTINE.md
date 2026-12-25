@@ -38,7 +38,9 @@ python3 valuation.py plan --budget 8 --no-fetch                  # 사람이 읽
 ```
 - `research_queue` — 이번 실행에서 조사·갱신할 종목 (우선순위 순). `action`:
   `NEW` 신규 조사 · `REQUEST` 검토 종목 분석 요청(`mode` 가 `NEW` 면 신규, `UPDATE` 면 갱신) · `EARNINGS` 실적 이후 갱신 ·
-  `EVENT` 리서치가 지정한 날짜(`refresh_after`) 경과 · `DEPENDENCY` 의존 종목 값 변경 · `STALE` 100일 경과
+  `EVENT` 리서치가 지정한 날짜(`refresh_after`) 경과 · `DEPENDENCY` 의존 종목 값 변경 · `STALE` 100일 경과.
+  실적은 발표됐지만 데이터에 그 분기 재무상태표·현금흐름이 아직 없으면(매출·EPS만 올라온 상태) `EARNINGS` 가 아니라
+  재계산으로 두고 이유에 "재무제표 반영 대기"를 적는다 — 채워지면 다음 실행에서 갱신된다.
 - `deferred` — 작업량 상한(신규 2 · 갱신 1, 합 8)을 넘어 다음 주로 미루는 종목
 - `recompute` — 리서치는 유효하고 주가·금리·위험프리미엄만 다시 반영할 종목 (분석 후 4주 이내 검토 종목 포함)
 - `review_expired` — 분석 후 4주가 지난 검토 종목. 아무것도 하지 않는다(대시보드에 '오래됨'으로 표시된다).
